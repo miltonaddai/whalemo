@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import { api } from '@/lib/api'
 import { loadSavedFilters, storeSavedFilters, type FilterRule, type SavedFilter } from '@/lib/custom-filters'
 import { toast } from '@/stores/toastStore'
+import { isSignedIn } from '@/stores/accessPromptStore'
 
 /**
  * The user's saved custom filters for the Smart Wallets table. Kept on the account so they follow
@@ -32,6 +33,11 @@ export const useSavedFiltersStore = create<SavedFiltersState>((set, get) => ({
   loaded: false,
 
   load: () => {
+    // Visitors who aren't signed in keep filters in this browser; they move to the account on sign-in.
+    if (!isSignedIn()) {
+      set({ loaded: true })
+      return Promise.resolve()
+    }
     loading ??= (async () => {
       try {
         const remote = await api.filters.list()

@@ -15,7 +15,6 @@ import { useCatchUpRefetch } from '@/hooks/useCatchUpRefetch'
 import { TokenWatchlistButton } from '@/components/dashboard/TokenWatchlistButton'
 import { ScrollHint } from '@/components/dashboard/ScrollHint'
 import { VIEWED_ROW, ViewedTokenIcon } from '@/components/dashboard/ViewedTokenIcon'
-import { SubscriptionBanner } from '@/components/billing/SubscriptionBanner'
 import { useSolanaTokenWatchlist } from '@/hooks/useSolanaTokenWatchlist'
 import {
   api,
@@ -272,7 +271,6 @@ export function InsidersPage() {
       <Seo title="Insider Plays" noindex />
       <Navbar variant="dashboard" />
       <main className="mx-auto flex w-full max-w-dashboard flex-1 flex-col px-4 pt-28 pb-16 md:px-8">
-        <SubscriptionBanner />
         <motion.h1
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}

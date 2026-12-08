@@ -4,6 +4,7 @@ import type { ChainFilter } from '@/components/dashboard/ChainSelector'
 import { api, type WatchlistToken } from '@/lib/api'
 import { isDashboardStale, createFetchGuard } from '@/stores/dashboard-types'
 import { useDashboardPreferencesStore } from '@/stores/dashboardPreferencesStore'
+import { isSignedIn, requireAccount } from '@/stores/accessPromptStore'
 
 const fetchGuard = createFetchGuard()
 
@@ -36,6 +37,8 @@ export const useTokenWatchlistStore = create<TokenWatchlistState>((set, get) => 
   ...initialState,
 
   fetchTokens: async (force = false) => {
+    // The watchlist lives on the account; a visitor who isn't signed in has none to load.
+    if (!isSignedIn()) return
     const state = get()
     if (!force && state.loading) return
     if (
@@ -90,6 +93,7 @@ export const useTokenWatchlistStore = create<TokenWatchlistState>((set, get) => 
   },
 
   addToken: async (input) => {
+    if (!requireAccount('add tokens to your watchlist')) return
     if (get().tokens.some((t) => t.contract === input.contract)) return
     // Show the token as tracked straight away, then swap in the saved row (or roll back).
     const pendingId = `pending:${input.contract}`

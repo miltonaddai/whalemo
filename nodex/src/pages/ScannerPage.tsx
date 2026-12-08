@@ -21,7 +21,6 @@ import { GlassPanel } from '@/components/layout/GlassPanel'
 import { ChainSelector, type Chain } from '@/components/dashboard/ChainSelector'
 import { TokenAvatar } from '@/components/dashboard/TokenAvatar'
 import { TokenWatchlistButton } from '@/components/dashboard/TokenWatchlistButton'
-import { SubscriptionBanner } from '@/components/billing/SubscriptionBanner'
 import { useChainTokenWatchlist } from '@/hooks/useSolanaTokenWatchlist'
 import { api, type RiskSeverity, type ScanChain, type ScanResult } from '@/lib/api'
 import { chainLabel, isChainId, walletUrl } from '@/lib/chains'
@@ -623,7 +622,6 @@ export function ScannerPage() {
       <Seo title="Token Scanner" noindex />
       <Navbar variant="dashboard" />
       <main className="mx-auto flex w-full max-w-dashboard flex-1 flex-col px-4 pt-28 pb-16 md:px-8">
-        <SubscriptionBanner />
         <motion.h1 initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="mb-3 text-3xl font-bold md:text-4xl">
           Token Scanner
         </motion.h1>

@@ -2,8 +2,8 @@ import { Router, Request, Response } from 'express'
 import { chainLabel, coveredChainsText, EVM_CHAINS } from '../lib/chains'
 import type { LaunchInsiderReport } from '../lib/insider-detection'
 import { isValidSolanaAddress } from '../lib/validation'
-import { authMiddleware } from '../middleware/auth'
-import { subscriptionMiddleware } from '../middleware/subscription'
+import { optionalAuth } from '../middleware/auth'
+import { guestRateLimit } from '../middleware/guest-rate-limit'
 import { cacheGet, cacheSet } from '../services/redis'
 import {
   bundleFromReport,
@@ -17,6 +17,12 @@ import {
 } from '../services/token-scanner'
 
 const router = Router()
+
+// Open to everyone. Visitors who aren't signed in get a capped number of scans, since uncached
+// scans spend paid Birdeye and Helius credits.
+const TEN_MINUTES = 10 * 60 * 1000
+const guestScanLimit = guestRateLimit({ name: 'scan', max: 10, windowMs: TEN_MINUTES })
+const guestBundleLimit = guestRateLimit({ name: 'launch analysis', max: 5, windowMs: TEN_MINUTES })
 
 /** Market data and holders move fast, so a scan is only reused briefly. */
 const SCAN_TTL_SECONDS = 120
@@ -49,7 +55,7 @@ async function cachedScan(chain: ScanChain, address: string): Promise<ScanResult
 }
 
 /** Market, security, holders, smart money and a verdict. Returns in a few seconds. */
-router.get('/:chain/:address', authMiddleware, subscriptionMiddleware, async (req: Request, res: Response) => {
+router.get('/:chain/:address', optionalAuth, guestScanLimit, async (req: Request, res: Response) => {
   const target = parseTarget(req)
   if ('error' in target) return res.status(400).json({ message: target.error })
   try {
@@ -67,7 +73,7 @@ router.get('/:chain/:address', authMiddleware, subscriptionMiddleware, async (re
  * Launch bundle analysis (Solana), merged into the scan with an updated verdict. Takes up to a
  * minute the first time a token is analyzed.
  */
-router.get('/:chain/:address/bundle', authMiddleware, subscriptionMiddleware, async (req: Request, res: Response) => {
+router.get('/:chain/:address/bundle', optionalAuth, guestBundleLimit, async (req: Request, res: Response) => {
   const target = parseTarget(req)
   if ('error' in target) return res.status(400).json({ message: target.error })
   if (target.chain !== 'solana') {

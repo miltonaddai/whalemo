@@ -13,23 +13,24 @@ import { StoryScroll } from '@/components/landing/StoryScroll'
 import { Crosshairs, ProductWindow, Rule } from '@/components/landing/visuals'
 import { PLANS } from '@/lib/plans'
 import { SUBSCRIPTIONS_ENABLED } from '@/lib/subscriptions-enabled'
+import { DASHBOARD_HOME_PATH } from '@/lib/subscription-routes'
 import { cn } from '@/lib/utils'
 
 const plan = PLANS[0]
 const signupTo = SUBSCRIPTIONS_ENABLED ? `/signup?plan=${plan.id}` : '/signup'
-const ctaLabel = SUBSCRIPTIONS_ENABLED ? `Start for $${plan.price}/month` : 'Get started'
 
 const buttonBase =
   'group inline-flex h-12 items-center justify-center gap-2 rounded-md px-6 text-sm font-semibold transition-all duration-200 active:scale-[0.98]'
 const primaryButton = cn(buttonBase, 'bg-whalemo-accent text-whalemo-on-accent hover:brightness-110')
 const lightButton = cn(buttonBase, 'bg-whalemo-foreground text-whalemo-bg hover:opacity-90')
 
+/** The app is open to everyone, so the main button goes straight in. */
 function PrimaryCta({ className }: { className?: string }) {
   return (
-    <SignupLink to={signupTo} className={cn(primaryButton, className)}>
-      {ctaLabel}
+    <Link to={DASHBOARD_HOME_PATH} className={cn(primaryButton, className)}>
+      Explore for free
       <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-    </SignupLink>
+    </Link>
   )
 }
 
@@ -49,7 +50,7 @@ const stats = [
   { value: '1000+', label: 'Top trading wallets tracked', tone: 'bg-whalemo-accent text-whalemo-on-accent' },
   { value: '3', label: 'Chains: Solana, Robinhood, BNB', tone: 'bg-whalemo-surface' },
   { value: '2h', label: 'Between data refreshes', tone: 'bg-whalemo-raised' },
-  { value: `$${plan.price}`, label: 'A month for everything', tone: 'bg-whalemo-foreground text-whalemo-bg' },
+  { value: 'Free', label: 'To explore. No account needed', tone: 'bg-whalemo-foreground text-whalemo-bg' },
 ]
 
 const without = [
@@ -68,9 +69,10 @@ const withWhaleMo = [
 
 const faqs = [
   {
-    question: `What do I get for $${plan.price} a month?`,
-    answer:
-      'Everything: Smart Wallets, insider plays, the token scanner, early-signal alerts and unlimited watchlists on Solana, Robinhood Chain and BNB Chain. No tiers and no add-ons.',
+    question: 'Is WhaleMo free?',
+    answer: SUBSCRIPTIONS_ENABLED
+      ? `Yes. Smart Wallets, insider plays and the token scanner are open to everyone, no account needed. A free account saves your watchlist and alerts. Getting alerts on Telegram is $${plan.price} a month.`
+      : 'Yes. Smart Wallets, insider plays and the token scanner are open to everyone, no account needed. A free account saves your watchlist and alerts.',
   },
   {
     question: 'Can I cancel anytime?',
@@ -318,10 +320,7 @@ export function LandingPage() {
                   </li>
                 ))}
               </ul>
-              <SignupLink to={signupTo} className={cn(primaryButton, 'mt-8 w-full justify-between rounded-none px-5')}>
-                {ctaLabel}
-                <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-              </SignupLink>
+              <PrimaryCta className="mt-8 w-full justify-between rounded-none px-5" />
             </motion.div>
           </div>
         </section>
@@ -364,7 +363,7 @@ export function LandingPage() {
                   <div className="relative flex flex-col justify-between gap-10 bg-whalemo-accent p-8 text-whalemo-on-accent md:p-10">
                     <Crosshairs className="opacity-60" />
                     <div>
-                      <div className="text-sm opacity-75">All access</div>
+                      <div className="text-sm opacity-75">Telegram alerts</div>
                       <div className="mt-3 flex items-end gap-2">
                         <span className="text-7xl font-light tracking-[-0.05em] md:text-8xl">${plan.price}</span>
                         <span className="mb-3 opacity-75">/month</span>
@@ -421,8 +420,8 @@ export function LandingPage() {
             </h2>
             <p className="mx-auto mt-6 max-w-lg text-base text-whalemo-muted md:text-lg">
               {SUBSCRIPTIONS_ENABLED
-                ? `Every tool on every chain for $${plan.price}/month. Cancel anytime.`
-                : 'Every tool on Solana, Robinhood Chain and BNB Chain.'}
+                ? `Every tool on every chain, free to explore. Telegram alerts for $${plan.price}/month.`
+                : 'Every tool on Solana, Robinhood Chain and BNB Chain, free to explore.'}
             </p>
             <div className="mt-9 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">
               <PrimaryCta />

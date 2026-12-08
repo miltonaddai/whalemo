@@ -4,8 +4,6 @@ import { isValidPeriod, periodToDays } from '../lib/periods'
 import { getSnapshot, snapshotFreshUntil } from '../lib/snapshot-cache'
 import { PaginatedResult, parseNumericFilters, parsePagination, parseSortOrder, pickSortColumn } from '../lib/pagination'
 import { isValidSolanaAddress } from '../lib/validation'
-import { authMiddleware } from '../middleware/auth'
-import { subscriptionMiddleware } from '../middleware/subscription'
 import {
   countClickhouseRows,
   getPipelineSchedule,
@@ -189,7 +187,7 @@ function mapWalletRow(row: ClickhouseWallet, rank: number) {
   }
 }
 
-router.get('/top', authMiddleware, subscriptionMiddleware, async (req: Request, res: Response) => {
+router.get('/top', async (req: Request, res: Response) => {
   const chain = (req.query.chain as string) || 'solana'
   const period = (req.query.period as string) || '7D'
   const { page, pageSize, offset } = parsePagination(req.query as Record<string, unknown>)
@@ -298,7 +296,7 @@ router.get('/top', authMiddleware, subscriptionMiddleware, async (req: Request, 
   res.json(result)
 })
 
-router.get('/:address', authMiddleware, subscriptionMiddleware, async (req: Request, res: Response) => {
+router.get('/:address', async (req: Request, res: Response) => {
   const addressParam = req.params.address
   const address = Array.isArray(addressParam) ? addressParam[0] : addressParam
   const chain = (req.query.chain as string) || 'solana'

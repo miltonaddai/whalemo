@@ -10,7 +10,6 @@ import { WalletCard } from '@/components/dashboard/WalletCard'
 import { TokenCard } from '@/components/dashboard/TokenCard'
 import { WatchlistGridSkeleton } from '@/components/dashboard/WatchlistGridSkeleton'
 import { Button } from '@/components/ui/button'
-import { SubscriptionBanner } from '@/components/billing/SubscriptionBanner'
 import { useWatchlistPageInit } from '@/hooks/useWatchlistPageInit'
 import { useWatchlistDashboard } from '@/stores/watchlistStore'
 import { useTokenWatchlistDashboard } from '@/stores/tokenWatchlistStore'
@@ -55,7 +54,6 @@ export function WatchlistPage() {
       <Seo title="Watchlist" noindex />
       <Navbar variant="dashboard" />
       <main className="mx-auto flex w-full max-w-dashboard flex-1 flex-col px-4 pt-28 pb-16 md:px-8">
-        <SubscriptionBanner />
         <div className="flex flex-wrap items-center justify-between gap-4 mb-8">
           <motion.h1
             initial={{ opacity: 0, y: 20 }}

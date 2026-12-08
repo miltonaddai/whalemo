@@ -17,6 +17,9 @@ import { registerWebhook } from './services/telegram'
 import billingRoutes, { billingWebhook } from './routes/billing'
 
 const app = express()
+// Railway puts one proxy in front of the API. Trusting it makes req.ip the visitor's address,
+// which the guest rate limit keys on.
+app.set('trust proxy', 1)
 
 // Stripe webhook receiver. Registered before express.json() because it needs the raw body.
 app.post('/api/billing/webhook', express.raw({ type: 'application/json' }), billingWebhook)

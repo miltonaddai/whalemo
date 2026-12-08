@@ -4,6 +4,7 @@ import type { ChainFilter } from '@/components/dashboard/ChainSelector'
 import { api, type WatchlistWallet } from '@/lib/api'
 import { isDashboardStale, createFetchGuard } from '@/stores/dashboard-types'
 import { useDashboardPreferencesStore } from '@/stores/dashboardPreferencesStore'
+import { isSignedIn, requireAccount } from '@/stores/accessPromptStore'
 
 const fetchGuard = createFetchGuard()
 
@@ -36,6 +37,8 @@ export const useWatchlistStore = create<WatchlistState>((set, get) => ({
   ...initialState,
 
   fetchWatchlist: async (force = false) => {
+    // The watchlist lives on the account; a visitor who isn't signed in has none to load.
+    if (!isSignedIn()) return
     const state = get()
     if (!force && state.loading) return
     if (
@@ -89,6 +92,7 @@ export const useWatchlistStore = create<WatchlistState>((set, get) => ({
   },
 
   addWallet: async (address, name, chain) => {
+    if (!requireAccount('add wallets to your watchlist')) return
     const wallet = await api.watchlist.add(address, name, chain)
     set((state) => ({
       wallets: [...state.wallets, wallet],

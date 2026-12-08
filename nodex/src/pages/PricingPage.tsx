@@ -123,7 +123,7 @@ export function PricingPage() {
   return (
     <PageLayout>
       <Seo title="Subscribe" noindex />
-      <Navbar variant={isAuthenticated ? 'dashboard' : 'public'} />
+      <Navbar variant="dashboard" />
       <main className="flex-1 px-4 pt-28 pb-16">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
@@ -132,7 +132,7 @@ export function PricingPage() {
         >
           <h1 className="text-4xl md:text-5xl font-bold mb-4">Subscribe to WhaleMo</h1>
           {welcome && !hasActiveSub && (
-            <p className="text-whalemo-teal text-sm mb-2">Account created — subscribe to unlock your dashboard.</p>
+            <p className="text-whalemo-teal text-sm mb-2">Account created. Subscribe to get your alerts on Telegram.</p>
           )}
           <p className="text-whalemo-muted max-w-xl mx-auto">
             One flat price of ${PLANS[0].price}/month. Subscribe securely with Stripe and cancel anytime from the billing portal.
@@ -167,7 +167,7 @@ export function PricingPage() {
 
           {isAuthenticated && user && !hasActiveSub && !isPastDue && (
             <p className="mt-6 text-sm text-whalemo-muted">
-              Subscribe below to unlock your dashboard and watchlists.
+              Everything on WhaleMo is free to use. Subscribe below to get your alerts on Telegram.
             </p>
           )}
 

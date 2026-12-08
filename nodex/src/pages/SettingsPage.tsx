@@ -228,7 +228,7 @@ function SubscriptionSection() {
             description={
               active
                 ? 'Update your card, download invoices or cancel. Opens Stripe’s secure billing portal.'
-                : `Unlock every tool on every chain for $${plan.price}/month. Cancel anytime.`
+                : `Get your alerts on Telegram for $${plan.price}/month. Everything else is free. Cancel anytime.`
             }
           >
             <div className="flex flex-col items-start gap-1 sm:items-end">
@@ -399,7 +399,6 @@ function SecuritySection() {
 /* ---------- Page ---------- */
 
 export function SettingsPage() {
-  const { user } = useAuth()
   const [params, setParams] = useSearchParams()
   const requested = params.get('tab')
   const active: SectionId = sections.some((s) => s.id === requested) ? (requested as SectionId) : 'profile'
@@ -408,7 +407,7 @@ export function SettingsPage() {
   return (
     <PageLayout>
       <Seo title="Settings" noindex />
-      <Navbar variant={isActiveSubscription(user) ? 'dashboard' : 'public'} />
+      <Navbar variant="dashboard" />
       <main className="mx-auto w-full max-w-5xl flex-1 px-4 pt-28 pb-16 md:px-8">
         <h1 className="text-3xl font-semibold tracking-[-0.03em] md:text-4xl">Settings</h1>
         <p className="mt-2 mb-8 text-sm text-whalemo-muted">Manage your account, subscription and preferences.</p>

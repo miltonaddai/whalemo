@@ -4,6 +4,8 @@ import { SUBSCRIPTIONS_ENABLED } from '@/lib/subscriptions-enabled'
 /**
  * One flat plan. It uses the 'starter' id (and STRIPE_PRICE_STARTER) so existing subscription
  * rows, checkout and the Stripe webhook keep working. 'pro' survives only on older subscriptions.
+ *
+ * The site itself is free to use; the subscription adds Telegram alerts.
  */
 export const PLANS = [
   {
@@ -11,13 +13,12 @@ export const PLANS = [
     name: 'WhaleMo',
     shortName: 'WhaleMo',
     price: 25,
-    description: 'Every WhaleMo tool, one flat monthly price.',
+    description: 'Your WhaleMo alerts on Telegram, even when WhaleMo is closed.',
     features: [
-      'Smart Wallets: what top traders are buying',
-      'Insider plays',
-      'Token scanner',
-      'Unlimited watchlists',
-      'Solana, Robinhood Chain and BNB Chain',
+      'Alerts sent to Telegram after every data update',
+      'Early signals when top traders pile into a small cap',
+      'Your custom alerts on Solana, Robinhood Chain and BNB Chain',
+      'Smart Wallets, insider plays, the scanner and watchlists stay free',
     ],
     cta: 'Subscribe',
     variant: 'default' as const,
@@ -34,17 +35,12 @@ export function parsePlanId(value: string | null): PlanId | null {
 
 export function isActiveSubscription(profile: UserProfile | null) {
   if (!profile) return false
-  // SUBSCRIPTIONS DISABLED — every guard, the navbar and the plan banner read entitlement through
-  // this function, so bypassing it here disables the paywall app-wide without touching them.
+  // SUBSCRIPTIONS DISABLED — subscription features (Telegram alerts) read entitlement through
+  // this function, so bypassing it here unlocks them app-wide without touching them.
   // Authentication is unaffected: a null profile still means "not entitled".
   if (!SUBSCRIPTIONS_ENABLED) return true
   const { status } = profile.subscription
   return status === 'active' || status === 'trialing'
-}
-
-/** True when the user must purchase a plan before accessing the app. */
-export function requiresPlanSelection(profile: UserProfile | null) {
-  return Boolean(profile) && !isActiveSubscription(profile)
 }
 
 export function planButtonLabel(

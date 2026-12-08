@@ -7,8 +7,6 @@ import { isEarlySignal } from '../lib/early-signal'
 import { iso, LATEST_WALLETS, loadBuysSnapshot, mapWallet, type BuyItem, type WalletRow } from '../services/smart-money-snapshot'
 import { matchesRules, parseRules } from '../lib/custom-filters'
 import { pageRows, sortRows, type SortKey } from '../lib/sort-rows'
-import { authMiddleware } from '../middleware/auth'
-import { subscriptionMiddleware } from '../middleware/subscription'
 import { getPipelineSchedule, isClickhouseConfigured, queryClickhouse } from '../services/clickhouse'
 
 const router = Router()
@@ -48,7 +46,7 @@ interface BuysResult extends PaginatedResult<BuyItem & { earlySignal?: boolean }
 }
 
 /** Tokens the most profitable wallets of the last 30 days are net buying, from the latest run. */
-router.get('/buys', authMiddleware, subscriptionMiddleware, async (req: Request, res: Response) => {
+router.get('/buys', async (req: Request, res: Response) => {
   const chain = (req.query.chain as string) || 'solana'
   const { page, pageSize, offset } = parsePagination(req.query as Record<string, unknown>, 20)
   const sortBy = pickSortColumn(req.query.sortBy, BUY_SORT_MAP, 'walletCount')
@@ -129,7 +127,7 @@ router.get('/buys', authMiddleware, subscriptionMiddleware, async (req: Request,
 })
 
 /** The wallets being tracked: the most profitable of the last 30 days, by realized profit. */
-router.get('/wallets', authMiddleware, subscriptionMiddleware, async (req: Request, res: Response) => {
+router.get('/wallets', async (req: Request, res: Response) => {
   const chain = (req.query.chain as string) || 'solana'
   if (!CHAINS.has(chain) || !isClickhouseConfigured()) return res.json({ items: [], lastUpdated: null })
   try {

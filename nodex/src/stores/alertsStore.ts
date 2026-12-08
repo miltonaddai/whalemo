@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import { api } from '@/lib/api'
 import type { Alert } from '@/lib/custom-filters'
 import { toast } from '@/stores/toastStore'
+import { isSignedIn, requireAccount } from '@/stores/accessPromptStore'
 
 /**
  * The user's alerts: background watches on the Smart Wallets data, kept on the account. Shared by
@@ -30,6 +31,11 @@ export const useAlertsStore = create<AlertsState>((set, get) => ({
   failed: false,
 
   load: () => {
+    // Alerts live on the account.
+    if (!isSignedIn()) {
+      set({ list: [], loaded: true, failed: false })
+      return Promise.resolve()
+    }
     loading ??= api.alerts
       .list()
       .then((list) => set({ list, loaded: true, failed: false }))
@@ -41,6 +47,7 @@ export const useAlertsStore = create<AlertsState>((set, get) => ({
   },
 
   create: async (alert) => {
+    if (!requireAccount('set up alerts')) return false
     try {
       const created = await api.alerts.create(alert)
       set({ list: [...get().list, created] })

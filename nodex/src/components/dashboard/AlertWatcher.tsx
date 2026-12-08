@@ -6,7 +6,6 @@ import { CHAIN_IDS, chainLabel } from '@/lib/chains'
 import { playChime } from '@/lib/chime'
 import type { Alert } from '@/lib/custom-filters'
 import { formatCurrency } from '@/lib/utils'
-import { isActiveSubscription } from '@/lib/plans'
 import { useEarlySignalStore } from '@/stores/earlySignalStore'
 import { useAlertsStore } from '@/stores/alertsStore'
 import { toast } from '@/stores/toastStore'
@@ -82,8 +81,9 @@ function summary(fresh: Array<{ chain: string; token: SmartMoneyBuy }>) {
 
 export function AlertWatcher() {
   const { user } = useAuth()
-  // Alerts read subscription-only data, so they only run while the subscription is active.
-  const isAuthenticated = isActiveSubscription(user)
+  // Alerts are kept on the account, so they run for any signed-in user. Only Telegram delivery
+  // needs a subscription.
+  const isAuthenticated = Boolean(user)
   const navigate = useNavigate()
   const earlyEnabled = useEarlySignalStore((s) => s.alertsEnabled)
   const unseen = useEarlySignalStore((s) => s.unseen)

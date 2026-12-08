@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
 import { ArrowLeft, Check, Copy, LoaderCircle, Plus, ShieldAlert } from 'lucide-react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { SubscriptionBanner } from '@/components/billing/SubscriptionBanner'
 import { ScrollHint } from '@/components/dashboard/ScrollHint'
 import { LastUpdated } from '@/components/dashboard/TablePagination'
 import { TimeframeFilter, type Period } from '@/components/dashboard/TimeframeFilter'
@@ -110,7 +109,6 @@ export function WalletAnalysisPage() {
       <Seo title="Wallet" noindex />
       <Navbar variant="dashboard" />
       <main className="mx-auto flex w-full max-w-dashboard flex-1 flex-col px-4 pt-28 pb-16 md:px-8">
-        <SubscriptionBanner />
         <button
           type="button"
           onClick={() => navigate('/wallets')}

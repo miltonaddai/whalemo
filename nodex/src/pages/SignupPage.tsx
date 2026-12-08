@@ -9,17 +9,15 @@ import { Button } from '@/components/ui/button'
 import { IconInput } from '@/components/ui/icon-input'
 import { Label } from '@/components/ui/label'
 import { useAuth } from '@/context/auth-context'
-import {
-  DASHBOARD_HOME_PATH,
-  SELECT_PLAN_PATH,
-  SELECT_PLAN_WELCOME_PATH,
-} from '@/lib/subscription-routes'
+import { DASHBOARD_HOME_PATH, safeRedirect, SELECT_PLAN_PATH } from '@/lib/subscription-routes'
 import { SUBSCRIPTIONS_ENABLED } from '@/lib/subscriptions-enabled'
 
 export function SignupPage() {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const { signup, isDemo } = useAuth()
+  const redirect = safeRedirect(searchParams.get('redirect'))
+  const loginTo = redirect ? `/login?redirect=${encodeURIComponent(redirect)}` : '/login'
   const selectedPlan = searchParams.get('plan')
   const plan = selectedPlan === 'starter' || selectedPlan === 'pro' ? selectedPlan : undefined
   const [email, setEmail] = useState('')
@@ -39,17 +37,13 @@ export function SignupPage() {
         setInfo(result.message)
         return
       }
-      // SUBSCRIPTIONS DISABLED — there is no plan to pick, so go straight to the dashboard.
-      // The paywall path below is restored by flipping VITE_SUBSCRIPTIONS_ENABLED back on.
-      if (!SUBSCRIPTIONS_ENABLED) {
-        navigate(DASHBOARD_HOME_PATH, { replace: true })
+      // Came from a "Start for $X/month" button: continue to checkout.
+      if (SUBSCRIPTIONS_ENABLED && plan) {
+        navigate(`${SELECT_PLAN_PATH}?plan=${plan}&welcome=1`, { replace: true })
         return
       }
-
-      navigate(
-        plan ? `${SELECT_PLAN_PATH}?plan=${plan}&welcome=1` : SELECT_PLAN_WELCOME_PATH,
-        { replace: true }
-      )
+      // Otherwise the account is free: back to where they were, or into the app.
+      navigate(redirect ?? DASHBOARD_HOME_PATH, { replace: true })
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Signup failed')
     } finally {
@@ -67,7 +61,7 @@ export function SignupPage() {
         footer={
           <>
             Already have an account?{' '}
-            <Link to="/login" className="font-medium text-whalemo-teal hover:underline">
+            <Link to={loginTo} className="font-medium text-whalemo-teal hover:underline">
               Login
             </Link>
           </>
@@ -103,7 +97,7 @@ export function SignupPage() {
             <div className="space-y-3 text-center">
               <p className="text-whalemo-teal text-sm">{info}</p>
               <Button type="button" variant="outline" className="w-full" asChild>
-                <Link to="/login">Go to login</Link>
+                <Link to={loginTo}>Go to login</Link>
               </Button>
             </div>
           )}

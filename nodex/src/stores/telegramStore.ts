@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { api } from '@/lib/api'
 import { toast } from '@/stores/toastStore'
+import { isSignedIn, requireSubscription } from '@/stores/accessPromptStore'
 
 /**
  * The user's Telegram connection for alerts. Connecting opens the bot in Telegram with a one-time
@@ -44,6 +45,10 @@ export const useTelegramStore = create<TelegramState>((set, get) => ({
   ...initial,
 
   load: async () => {
+    if (!isSignedIn()) {
+      set({ loaded: true })
+      return
+    }
     try {
       const status = await api.telegram.status()
       set({ ...status, loaded: true })
@@ -53,6 +58,8 @@ export const useTelegramStore = create<TelegramState>((set, get) => ({
   },
 
   connect: async () => {
+    // Telegram alerts are the subscription feature. Ask before opening the new tab.
+    if (!requireSubscription('Telegram alerts', 'get alerts on Telegram')) return
     // Open the tab now, while the click still counts as the user's; the link fills it in after.
     const tab = window.open('', '_blank')
     try {

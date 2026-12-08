@@ -1,6 +1,5 @@
 import { Router, Response } from 'express'
 import { authMiddleware, AuthRequest } from '../middleware/auth'
-import { subscriptionMiddleware } from '../middleware/subscription'
 import { getWalletBalance } from '../services/alchemy'
 import { isDemoMode } from '../services/demo-auth'
 import {
@@ -24,7 +23,7 @@ function isInvalidPersistedId(id: string): boolean {
 
 // Token routes are declared before the wallet ':id' routes so that "/tokens" is never
 // swallowed by the parameterised wallet paths below.
-router.get('/tokens', authMiddleware, subscriptionMiddleware, async (req: AuthRequest, res: Response) => {
+router.get('/tokens', authMiddleware, async (req: AuthRequest, res: Response) => {
   const chain = (req.query.chain as string) || 'solana'
 
   try {
@@ -36,7 +35,7 @@ router.get('/tokens', authMiddleware, subscriptionMiddleware, async (req: AuthRe
   }
 })
 
-router.post('/tokens', authMiddleware, subscriptionMiddleware, async (req: AuthRequest, res: Response) => {
+router.post('/tokens', authMiddleware, async (req: AuthRequest, res: Response) => {
   const contract = typeof req.body.contract === 'string' ? req.body.contract.trim() : ''
   const name = typeof req.body.name === 'string' ? req.body.name.trim() : ''
   const symbol = typeof req.body.symbol === 'string' ? req.body.symbol.trim() : ''
@@ -57,7 +56,7 @@ router.post('/tokens', authMiddleware, subscriptionMiddleware, async (req: AuthR
   }
 })
 
-router.delete('/tokens/:id', authMiddleware, subscriptionMiddleware, async (req: AuthRequest, res: Response) => {
+router.delete('/tokens/:id', authMiddleware, async (req: AuthRequest, res: Response) => {
   const tokenId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id
   const chain = (req.query.chain as string) || 'solana'
   if (!tokenId) return res.status(400).json({ message: 'Token id is required' })
@@ -74,7 +73,7 @@ router.delete('/tokens/:id', authMiddleware, subscriptionMiddleware, async (req:
   }
 })
 
-router.get('/', authMiddleware, subscriptionMiddleware, async (req: AuthRequest, res: Response) => {
+router.get('/', authMiddleware, async (req: AuthRequest, res: Response) => {
   const chain = (req.query.chain as string) || 'solana'
 
   try {
@@ -86,7 +85,7 @@ router.get('/', authMiddleware, subscriptionMiddleware, async (req: AuthRequest,
   }
 })
 
-router.post('/', authMiddleware, subscriptionMiddleware, async (req: AuthRequest, res: Response) => {
+router.post('/', authMiddleware, async (req: AuthRequest, res: Response) => {
   const { address, name, chain } = req.body
   if (!address || !name || !chain) {
     return res.status(400).json({ message: 'address, name, and chain are required' })
@@ -107,7 +106,7 @@ router.post('/', authMiddleware, subscriptionMiddleware, async (req: AuthRequest
   }
 })
 
-router.patch('/:id', authMiddleware, subscriptionMiddleware, async (req: AuthRequest, res: Response) => {
+router.patch('/:id', authMiddleware, async (req: AuthRequest, res: Response) => {
   const walletId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id
   const name = typeof req.body.name === 'string' ? req.body.name.trim() : ''
   const chain = typeof req.body.chain === 'string' ? req.body.chain : 'solana'
@@ -128,7 +127,7 @@ router.patch('/:id', authMiddleware, subscriptionMiddleware, async (req: AuthReq
   }
 })
 
-router.delete('/:id', authMiddleware, subscriptionMiddleware, async (req: AuthRequest, res: Response) => {
+router.delete('/:id', authMiddleware, async (req: AuthRequest, res: Response) => {
   const walletId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id
   const chain = (req.query.chain as string) || 'solana'
   if (!walletId) return res.status(400).json({ message: 'Wallet id is required' })

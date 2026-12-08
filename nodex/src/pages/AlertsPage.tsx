@@ -14,6 +14,8 @@ import { cn } from '@/lib/utils'
 import { useAlertsStore } from '@/stores/alertsStore'
 import { useEarlySignalStore } from '@/stores/earlySignalStore'
 import { useTelegramStore } from '@/stores/telegramStore'
+import { useAuth } from '@/context/auth-context'
+import { isActiveSubscription, PLANS } from '@/lib/plans'
 
 const CHAINS = [
   { id: 'solana', label: 'Solana' },
@@ -128,6 +130,9 @@ function AlertEditor({ editing, onClose }: { editing: Alert | null; onClose: () 
 /** Connects a Telegram chat, so alerts reach the user even with WhaleMo closed. */
 function TelegramCard() {
   const { loaded, configured, linked, username, waiting, pendingUrl, connect, disconnect } = useTelegramStore()
+  const { user } = useAuth()
+  // Connecting asks non-subscribers to subscribe (telegramStore.connect); this just says so up front.
+  const subscribed = isActiveSubscription(user)
   if (!loaded || !configured) return null
 
   return (
@@ -145,7 +150,9 @@ function TelegramCard() {
               ? 'Alerts with Telegram on are sent to your chat after each data update, even when WhaleMo is closed.'
               : waiting
                 ? 'Press Start in the Telegram chat that just opened. This page updates once you do.'
-                : 'Receive your alerts in Telegram after each data update, even when WhaleMo is closed.'}
+                : subscribed
+                  ? 'Receive your alerts in Telegram after each data update, even when WhaleMo is closed.'
+                  : `Receive your alerts in Telegram after each data update, even when WhaleMo is closed. Included with the $${PLANS[0].price}/month subscription.`}
           </p>
           {waiting && pendingUrl ? (
             <a href={pendingUrl} target="_blank" rel="noopener noreferrer" className="mt-1 inline-block text-sm text-whalemo-teal hover:underline">

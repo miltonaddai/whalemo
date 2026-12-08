@@ -4,6 +4,7 @@ import { ThemeProvider } from '@/context/ThemeContext'
 import { AppRoutes } from '@/routes/AppRoutes'
 import { Toaster } from '@/components/ui/toaster'
 import { AlertWatcher } from '@/components/dashboard/AlertWatcher'
+import { AccessPrompt } from '@/components/auth/AccessPrompt'
 
 export default function App() {
   return (
@@ -13,6 +14,7 @@ export default function App() {
           <AppRoutes />
           <Toaster />
           <AlertWatcher />
+          <AccessPrompt />
         </BrowserRouter>
       </AuthProvider>
     </ThemeProvider>

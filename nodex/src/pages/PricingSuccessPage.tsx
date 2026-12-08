@@ -45,7 +45,7 @@ export function PricingSuccessPage() {
   return (
     <PageLayout>
       <Seo title="Subscription confirmed" noindex />
-      <Navbar variant={hasActivePlan ? 'dashboard' : 'public'} />
+      <Navbar variant="dashboard" />
       <main className="flex flex-1 items-center justify-center px-4 pt-20 pb-12">
         <motion.div
           initial={{ opacity: 0, scale: 0.95 }}

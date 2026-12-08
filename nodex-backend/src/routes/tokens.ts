@@ -5,8 +5,6 @@ import { isValidPeriod, periodToDays, PERIOD_CONFIG } from '../lib/periods'
 import { getSnapshot, snapshotFreshUntil } from '../lib/snapshot-cache'
 import { pageRows, sortRows } from '../lib/sort-rows'
 import { PaginatedResult, parseNumericFilters, parsePagination, parseSortOrder, pickSortColumn } from '../lib/pagination'
-import { authMiddleware } from '../middleware/auth'
-import { subscriptionMiddleware } from '../middleware/subscription'
 import {
   getPipelineSchedule,
   getSnapshotLastUpdated,
@@ -141,7 +139,7 @@ function changeColumnLabel(period: string): string {
   return 'Change'
 }
 
-router.get('/top', authMiddleware, subscriptionMiddleware, async (req: Request, res: Response) => {
+router.get('/top', async (req: Request, res: Response) => {
   const chain = (req.query.chain as string) || 'solana'
   const period = (req.query.period as string) || '7D'
   const { page, pageSize, offset } = parsePagination(req.query as Record<string, unknown>)

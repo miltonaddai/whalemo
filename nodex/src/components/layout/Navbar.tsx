@@ -12,7 +12,6 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { useAuth } from '@/context/auth-context'
 import { useTheme } from '@/context/theme-context'
-import { isActiveSubscription } from '@/lib/plans'
 import { DASHBOARD_HOME_PATH } from '@/lib/subscription-routes'
 import { cn } from '@/lib/utils'
 import { SignupLink } from '@/components/auth/SignupLink'
@@ -71,7 +70,6 @@ export function Navbar({ variant = 'public' }: NavbarProps) {
   const navigate = useNavigate()
   const { user, isAuthenticated, logout } = useAuth()
   const { theme, toggleTheme } = useTheme()
-  const hasActivePlan = isActiveSubscription(user)
   const [scrolled, setScrolled] = useState(false)
   const [animateIn] = useState(() => !hasEntered)
   const unseenAlerts = useEarlySignalStore((s) => s.unseen)
@@ -157,8 +155,18 @@ export function Navbar({ variant = 'public' }: NavbarProps) {
   const pillLink =
     'whitespace-nowrap rounded-md bg-whalemo-accent px-5 py-2 text-sm font-medium text-whalemo-on-accent transition-opacity hover:opacity-90'
 
+  // Visitors who aren't signed in: log in and sign up. Everything else on the site is open to them.
+  const guestActions = (compact: boolean) => (
+    <>
+      <Link to="/login" className={cn(textLink, compact && 'hidden sm:inline-flex')}>
+        Login
+      </Link>
+      <SignupLink className={pillLink}>Sign up</SignupLink>
+    </>
+  )
+
   let actions
-  if (variant === 'dashboard' && hasActivePlan) {
+  if (variant === 'dashboard') {
     actions = (
       <>
         <div className="flex items-center">
@@ -189,42 +197,36 @@ export function Navbar({ variant = 'public' }: NavbarProps) {
         </div>
         <span className="mx-1 hidden h-5 w-px bg-whalemo-line sm:block" />
         {/* Alerts: the count of new ones since the tab was last looked at. On phones it's in the account menu. */}
-        <Link
-          to="/alerts"
-          title="Alerts"
-          aria-label={unseenAlerts ? `Alerts, ${unseenAlerts} new` : 'Alerts'}
-          className={cn(
-            'relative hidden h-9 w-9 shrink-0 items-center justify-center rounded-md transition-colors hover:bg-whalemo-raised hover:text-whalemo-teal sm:flex',
-            location.pathname === '/alerts' ? 'text-whalemo-teal' : 'text-whalemo-muted'
-          )}
-        >
-          <Bell className="h-4 w-4" />
-          {unseenAlerts ? (
-            <span className="absolute -top-0.5 -right-0.5 min-w-4 bg-whalemo-amber px-1 text-center text-[10px] leading-4 font-bold text-[#111]">
-              {unseenAlerts > 9 ? '9+' : unseenAlerts}
-            </span>
-          ) : null}
-        </Link>
+        {user ? (
+          <Link
+            to="/alerts"
+            title="Alerts"
+            aria-label={unseenAlerts ? `Alerts, ${unseenAlerts} new` : 'Alerts'}
+            className={cn(
+              'relative hidden h-9 w-9 shrink-0 items-center justify-center rounded-md transition-colors hover:bg-whalemo-raised hover:text-whalemo-teal sm:flex',
+              location.pathname === '/alerts' ? 'text-whalemo-teal' : 'text-whalemo-muted'
+            )}
+          >
+            <Bell className="h-4 w-4" />
+            {unseenAlerts ? (
+              <span className="absolute -top-0.5 -right-0.5 min-w-4 bg-whalemo-amber px-1 text-center text-[10px] leading-4 font-bold text-[#111]">
+                {unseenAlerts > 9 ? '9+' : unseenAlerts}
+              </span>
+            ) : null}
+          </Link>
+        ) : (
+          guestActions(true)
+        )}
         {/* On phones the toggle lives in the account menu, to leave room for the wordmark. */}
         {themeToggle(user ? 'hidden sm:flex' : undefined)}
-        {avatar}
-      </>
-    )
-  } else if (variant === 'dashboard') {
-    actions = (
-      <>
-        <Link to="/pricing" className={pillLink}>
-          Pick a plan
-        </Link>
-        {themeToggle()}
         {avatar}
       </>
     )
   } else if (isAuthenticated) {
     actions = (
       <>
-        <Link to={hasActivePlan ? DASHBOARD_HOME_PATH : '/pricing'} className={pillLink}>
-          {hasActivePlan ? 'Dashboard' : 'Pick a plan'}
+        <Link to={DASHBOARD_HOME_PATH} className={pillLink}>
+          Dashboard
         </Link>
         {themeToggle()}
         {avatar}
@@ -233,10 +235,10 @@ export function Navbar({ variant = 'public' }: NavbarProps) {
   } else {
     actions = (
       <>
-        <Link to="/login" className={textLink}>
-          Login
+        <Link to={DASHBOARD_HOME_PATH} className={textLink}>
+          Open app
         </Link>
-        <SignupLink className={pillLink}>Sign up</SignupLink>
+        {guestActions(true)}
         {themeToggle()}
       </>
     )
@@ -260,7 +262,7 @@ export function Navbar({ variant = 'public' }: NavbarProps) {
       >
         <Logo
           linked={!isAuthenticated}
-          sizeClass={variant === 'dashboard' && hasActivePlan ? 'h-5 sm:h-7' : 'h-[22px] sm:h-7'}
+          sizeClass={variant === 'dashboard' ? 'h-5 sm:h-7' : 'h-[22px] sm:h-7'}
         />
         <div className="flex items-center gap-1">{actions}</div>
       </motion.nav>

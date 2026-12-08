@@ -3,8 +3,6 @@ import { PaginatedResult, parsePagination, parseSortOrder, pickSortColumn } from
 import { getSnapshot, snapshotFreshUntil } from '../lib/snapshot-cache'
 import { pageRows, sortRows } from '../lib/sort-rows'
 import { config } from '../config'
-import { authMiddleware } from '../middleware/auth'
-import { subscriptionMiddleware } from '../middleware/subscription'
 import { getPipelineSchedule, isClickhouseConfigured, queryClickhouse } from '../services/clickhouse'
 import { withSightings } from '../services/token-sightings'
 
@@ -116,7 +114,7 @@ function mapInsiderRow(row: InsiderRow, rank: number) {
 type InsiderItem = ReturnType<typeof mapInsiderRow> & import('../services/token-sightings').SightingFields
 
 /** Tokens whose launch was bought by wallets under common control, strongest first. */
-router.get('/', authMiddleware, subscriptionMiddleware, async (req: Request, res: Response) => {
+router.get('/', async (req: Request, res: Response) => {
   const chain = (req.query.chain as string) || 'solana'
   const { page, pageSize, offset } = parsePagination(req.query as Record<string, unknown>)
   const sortBy = pickSortColumn(req.query.sortBy, INSIDER_SORT_MAP, 'insiderScore')

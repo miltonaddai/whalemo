@@ -10,8 +10,7 @@ import { Button } from '@/components/ui/button'
 import { IconInput } from '@/components/ui/icon-input'
 import { Label } from '@/components/ui/label'
 import { useAuth } from '@/context/auth-context'
-import { isActiveSubscription } from '@/lib/plans'
-import { DASHBOARD_HOME_PATH, SELECT_PLAN_WELCOME_PATH } from '@/lib/subscription-routes'
+import { DASHBOARD_HOME_PATH, safeRedirect } from '@/lib/subscription-routes'
 
 export function LoginPage() {
   const navigate = useNavigate()
@@ -37,16 +36,8 @@ export function LoginPage() {
         return
       }
 
-      const redirectParam = searchParams.get('redirect')
-      const dashboardPaths = ['/wallets', '/insiders', '/scanner', '/watchlist', '/alerts']
-      const hasPlan = isActiveSubscription(result.user)
-
-      if (redirectParam && (!dashboardPaths.includes(redirectParam) || hasPlan)) {
-        navigate(redirectParam, { replace: true })
-        return
-      }
-
-      navigate(hasPlan ? DASHBOARD_HOME_PATH : SELECT_PLAN_WELCOME_PATH, { replace: true })
+      // Back to where the visitor was (e.g. the page where they tried to add to the watchlist).
+      navigate(safeRedirect(searchParams.get('redirect')) ?? DASHBOARD_HOME_PATH, { replace: true })
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Login failed')
     } finally {
@@ -64,7 +55,7 @@ export function LoginPage() {
         footer={
           <>
             Don&apos;t have an account?{' '}
-            <SignupLink className="font-medium text-whalemo-teal hover:underline">Sign up</SignupLink>
+            <SignupLink to={`/signup${location.search}`} className="font-medium text-whalemo-teal hover:underline">Sign up</SignupLink>
           </>
         }
       >
