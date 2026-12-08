@@ -1,0 +1,19 @@
+{
+  "name": "whalemo",
+  "private": true,
+  "description": "WhaleMo monorepo: nodex (frontend) and nodex-backend (API + worker)",
+  "engines": {
+    "node": "22.x"
+  },
+  "scripts": {
+    "install:all": "npm ci --prefix nodex && npm ci --prefix nodex-backend",
+    "dev:web": "npm run dev --prefix nodex",
+    "dev:api": "npm run dev --prefix nodex-backend",
+    "worker": "npm run worker --prefix nodex-backend",
+    "build": "npm run build --prefix nodex-backend && npm run build --prefix nodex",
+    "build:web": "npm run build --prefix nodex",
+    "build:api": "npm run build --prefix nodex-backend",
+    "lint": "npm run lint --prefix nodex",
+    "test": "npm test --prefix nodex-backend"
+  }
+}
