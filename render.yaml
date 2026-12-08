@@ -1,0 +1,35 @@
+# Render Blueprint for the WhaleMo frontend (nodex) as a static site.
+# The API and worker stay on Railway (nodex-backend/railway-*.toml).
+services:
+  - type: web
+    runtime: static
+    name: whalemo-web
+    rootDir: nodex
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist          # relative to rootDir: nodex/dist
+    buildFilter:
+      paths: ["nodex/**"]            # relative to the repo root: skip builds for backend-only pushes
+    # Same rules as nodex/public/_redirects (Netlify), which Render does not read.
+    # Render serves an existing file before checking these, so /assets/* and other files are unaffected.
+    routes:
+      - type: rewrite
+        source: /login
+        destination: /login.html
+      - type: rewrite
+        source: /signup
+        destination: /signup.html
+      - type: rewrite
+        source: /*
+        destination: /app.html
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      # Values are entered in the Render dashboard when the Blueprint is first created.
+      - key: VITE_API_URL              # Railway API base URL, ending in /api
+        sync: false
+      - key: VITE_DEMO_MODE
+        sync: false
+      - key: VITE_SUBSCRIPTIONS_ENABLED  # keep in sync with backend SUBSCRIPTIONS_ENABLED
+        sync: false
+      - key: VITE_SIGNUPS_ENABLED
+        sync: false
