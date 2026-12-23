@@ -1,3 +1,4 @@
+# Railway only rebuilds this service when a push changes files in its watched paths (nodex-backend).
 [build]
   builder = "railpack"
   buildCommand = "npm ci && npm run build"
