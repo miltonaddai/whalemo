@@ -1,0 +1,16 @@
+# Netlify config for the WhaleMo frontend (nodex).
+# The API and worker stay on Railway (nodex-backend/railway-*.toml).
+# Redirects live in nodex/public/_redirects, which the build copies into dist.
+[build]
+  base = "nodex"
+  command = "npm run build"
+  publish = "dist" # relative to base: nodex/dist
+
+# Values here override the ones set in the Netlify UI, so only fixed settings belong in this file.
+# Set these in the Netlify UI (they are read at build time, so redeploy after changing one):
+#   VITE_API_URL                Required. Railway API base URL, ending in /api
+#   VITE_SUBSCRIPTIONS_ENABLED  Keep in sync with the backend's SUBSCRIPTIONS_ENABLED (default: false)
+#   VITE_SIGNUPS_ENABLED        Set to false to close signups (default: true)
+[build.environment]
+  NODE_VERSION = "22"
+  VITE_DEMO_MODE = "false" # the app runs in demo mode unless this is exactly "false"
