@@ -15,6 +15,7 @@ import { TokenAvatar } from '@/components/dashboard/TokenAvatar'
 import { TokenTableSkeleton } from '@/components/dashboard/TokenTableSkeleton'
 import { useCatchUpRefetch } from '@/hooks/useCatchUpRefetch'
 import { TokenWatchlistButton } from '@/components/dashboard/TokenWatchlistButton'
+import { QuickBuyButton } from '@/components/dashboard/QuickBuyButton'
 import { VIEWED_ROW, ViewedTokenIcon } from '@/components/dashboard/ViewedTokenIcon'
 import { useChainTokenWatchlist } from '@/hooks/useSolanaTokenWatchlist'
 import { ChainSelector, type Chain } from '@/components/dashboard/ChainSelector'
@@ -602,7 +603,10 @@ function BuysTable({
                       <div className="text-lg font-semibold leading-6 tabular-nums text-whalemo-teal">{token.walletCount}</div>
                       <div className="text-[11px] text-whalemo-muted">{token.walletCount === 1 ? 'trader' : 'traders'}</div>
                     </div>
-                    <TokenWatchlistButton token={token} chain={chain} />
+                    <div className="flex shrink-0">
+                      <TokenWatchlistButton token={token} chain={chain} />
+                      <QuickBuyButton token={token} chain={chain} />
+                    </div>
                   </div>
                   <dl className="mt-3 grid grid-cols-3 gap-2 rounded-md bg-whalemo-raised px-3 py-2.5 text-sm tabular-nums">
                     <div>
@@ -698,7 +702,10 @@ function BuysTable({
                               {viewed ? <ViewedTokenIcon /> : null}
                             </div>
                           </div>
-                          <TokenWatchlistButton token={token} chain={chain} />
+                          <div className="flex shrink-0">
+                            <TokenWatchlistButton token={token} chain={chain} />
+                            <QuickBuyButton token={token} chain={chain} />
+                          </div>
                         </div>
                       </td>
                       <td className="px-4 py-4">

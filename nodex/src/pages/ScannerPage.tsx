@@ -21,6 +21,7 @@ import { GlassPanel } from '@/components/layout/GlassPanel'
 import { ChainSelector, type Chain } from '@/components/dashboard/ChainSelector'
 import { TokenAvatar } from '@/components/dashboard/TokenAvatar'
 import { TokenWatchlistButton } from '@/components/dashboard/TokenWatchlistButton'
+import { QuickBuyButton } from '@/components/dashboard/QuickBuyButton'
 import { useChainTokenWatchlist } from '@/hooks/useSolanaTokenWatchlist'
 import { api, type RiskSeverity, type ScanChain, type ScanResult } from '@/lib/api'
 import { chainLabel, isChainId, walletUrl } from '@/lib/chains'
@@ -697,8 +698,12 @@ export function ScannerPage() {
                     <span className="max-w-[10rem] truncate text-sm text-whalemo-muted" title={scan.symbol}>
                       {scan.symbol}
                     </span>
-                    <span className="group">
+                    <span className="group flex shrink-0">
                       <TokenWatchlistButton token={{ contract: scan.address, name: scan.name, symbol: scan.symbol }} chain={scan.chain} />
+                      <QuickBuyButton
+                        token={{ contract: scan.address, name: scan.name, symbol: scan.symbol, imageUrl: scan.imageUrl }}
+                        chain={scan.chain}
+                      />
                     </span>
                   </div>
                   <div className="font-mono text-xs text-whalemo-muted">{scan.address}</div>

@@ -61,7 +61,7 @@ export function TokenWatchlistButton({
           ? 'text-whalemo-red opacity-100'
           : tracked
             ? 'text-whalemo-teal opacity-100'
-            : 'text-whalemo-muted opacity-0 hover:border-whalemo-teal/40 hover:text-whalemo-teal group-hover:opacity-100 focus:opacity-100',
+            : 'text-whalemo-muted opacity-0 hover:border-whalemo-teal/40 hover:text-whalemo-teal group-hover:opacity-100 focus:opacity-100 pointer-coarse:opacity-100',
         busy && 'opacity-100'
       )}
     >

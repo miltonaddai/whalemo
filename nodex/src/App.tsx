@@ -5,6 +5,7 @@ import { AppRoutes } from '@/routes/AppRoutes'
 import { Toaster } from '@/components/ui/toaster'
 import { AlertWatcher } from '@/components/dashboard/AlertWatcher'
 import { AccessPrompt } from '@/components/auth/AccessPrompt'
+import { SwapDrawer } from '@/components/dashboard/SwapDrawer'
 
 export default function App() {
   return (
@@ -15,6 +16,7 @@ export default function App() {
           <Toaster />
           <AlertWatcher />
           <AccessPrompt />
+          <SwapDrawer />
         </BrowserRouter>
       </AuthProvider>
     </ThemeProvider>

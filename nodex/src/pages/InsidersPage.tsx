@@ -13,6 +13,7 @@ import { TokenAvatar } from '@/components/dashboard/TokenAvatar'
 import { TokenTableSkeleton } from '@/components/dashboard/TokenTableSkeleton'
 import { useCatchUpRefetch } from '@/hooks/useCatchUpRefetch'
 import { TokenWatchlistButton } from '@/components/dashboard/TokenWatchlistButton'
+import { QuickBuyButton } from '@/components/dashboard/QuickBuyButton'
 import { ScrollHint } from '@/components/dashboard/ScrollHint'
 import { VIEWED_ROW, ViewedTokenIcon } from '@/components/dashboard/ViewedTokenIcon'
 import { useSolanaTokenWatchlist } from '@/hooks/useSolanaTokenWatchlist'
@@ -369,7 +370,10 @@ export function InsidersPage() {
                                   {viewed ? <ViewedTokenIcon /> : null}
                                 </div>
                               </div>
-                              <TokenWatchlistButton token={play} chain="solana" />
+                              <div className="flex shrink-0">
+                                <TokenWatchlistButton token={play} chain="solana" />
+                                <QuickBuyButton token={play} chain="solana" />
+                              </div>
                             </div>
                           </td>
                           <td className="px-4 py-4">

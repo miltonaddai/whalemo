@@ -3,8 +3,10 @@ import { createPortal } from 'react-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { Check, Copy } from 'lucide-react'
 import { TokenAvatar } from '@/components/dashboard/TokenAvatar'
+import { SWAP_FEE_BPS } from '@/lib/jupiter-swap'
 import { TOKEN_PLATFORMS } from '@/lib/token-platforms'
 import { cn } from '@/lib/utils'
+import { useSwapStore } from '@/stores/swapStore'
 import { markTokenViewed } from '@/lib/viewed-tokens'
 
 interface App {
@@ -19,6 +21,8 @@ interface App {
 function appsFor(chain: string, contract: string): App[] {
   return TOKEN_PLATFORMS.filter((platform) => chain === 'solana' || !platform.solanaOnly).map((platform) => ({
     ...platform,
+    // Jupiter opens in WhaleMo, where the swap carries our fee, so say so before the click.
+    note: platform.id === 'jupiter' ? `Swap here · ${SWAP_FEE_BPS / 100}% fee` : platform.note,
     url: platform.url(chain, contract),
   }))
 }
@@ -194,8 +198,13 @@ export function TokenLinks({
                       href={app.url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      onClick={() => {
+                      onClick={(event) => {
                         markTokenViewed(chain, contract)
+                        // Ctrl, Cmd or Shift click still opens Jupiter's site.
+                        if (app.id === 'jupiter' && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
+                          event.preventDefault()
+                          useSwapStore.getState().openSwap({ contract, symbol, imageUrl })
+                        }
                         close()
                       }}
                       initial={{ opacity: 0, x: -dx, y: -dy, scale: 0.4 }}

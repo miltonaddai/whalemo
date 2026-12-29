@@ -280,3 +280,21 @@ body {
 ::-webkit-scrollbar-button {
   display: none;
 }
+
+/* Jupiter's swap form (lib/jupiter-swap.ts) takes its colors as RGB triplets: the palette above. */
+:root {
+  --jupiter-plugin-primary: 141, 194, 197;
+  --jupiter-plugin-background: 15, 25, 35;
+  --jupiter-plugin-primary-text: 238, 243, 247;
+  --jupiter-plugin-warning: 252, 211, 77;
+  --jupiter-plugin-interactive: 40, 58, 75;
+  --jupiter-plugin-module: 22, 34, 46;
+}
+:root[data-theme='light'] {
+  --jupiter-plugin-primary: 60, 110, 113;
+  --jupiter-plugin-background: 255, 255, 255;
+  --jupiter-plugin-primary-text: 53, 53, 53;
+  --jupiter-plugin-warning: 194, 65, 12;
+  --jupiter-plugin-interactive: 230, 232, 234;
+  --jupiter-plugin-module: 243, 245, 246;
+}

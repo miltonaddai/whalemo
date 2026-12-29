@@ -7,6 +7,7 @@ import { SortableHeader, type SortOrder } from '@/components/dashboard/SortableH
 import { FirstSeenCell, PeakMultipleCell } from '@/components/dashboard/SightingCells'
 import { TablePagination } from '@/components/dashboard/TablePagination'
 import { TokenWatchlistButton } from '@/components/dashboard/TokenWatchlistButton'
+import { QuickBuyButton } from '@/components/dashboard/QuickBuyButton'
 import { TokenAvatar } from '@/components/dashboard/TokenAvatar'
 import { type TokenRow } from '@/lib/api'
 import { cn, formatCurrency, formatPercent, MARKET_CAP_COLUMN, truncateAddress } from '@/lib/utils'
@@ -199,7 +200,10 @@ export function TokenTable({
                           {token.symbol}
                         </div>
                       </div>
-                      <TokenWatchlistButton token={token} chain={chain} />
+                      <div className="flex shrink-0">
+                        <TokenWatchlistButton token={token} chain={chain} />
+                        <QuickBuyButton token={token} chain={chain} />
+                      </div>
                     </div>
                   </td>
                   <td className="px-4 py-4 text-sm">

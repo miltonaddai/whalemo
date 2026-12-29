@@ -30,13 +30,13 @@ describe('formatAlertMessage', () => {
     assert.match(html, /NOVA<\/b><\/a> · 1 top trader · \$480K mcap · -3\.0% 24h/)
   })
 
-  it('links to the chosen platform', () => {
+  it('links to the chosen platform, with the referral code where it has one', () => {
     const link = (platform: LinkPlatform, chain: string) =>
       formatAlertMessage('Early signal', chain, [token('PIXL')], platform).match(/href="([^"]+)"/)?.[1]
-    assert.equal(link('axiom', 'solana'), 'https://axiom.trade/token/PIXLcontractaddress')
+    assert.equal(link('axiom', 'solana'), 'https://axiom.trade/t/PIXLcontractaddress/@whalemo')
     assert.equal(link('jupiter', 'solana'), 'https://jup.ag/tokens/PIXLcontractaddress')
-    assert.equal(link('pump', 'solana'), 'https://pump.fun/coin/PIXLcontractaddress')
-    assert.equal(link('fomo', 'bsc'), 'https://fomo.family/tokens/bsc/PIXLcontractaddress')
+    assert.equal(link('pump', 'solana'), 'https://pump.fun/coin/PIXLcontractaddress?signup=1&amp;referral=NinthFairChip')
+    assert.equal(link('fomo', 'bsc'), 'https://fomo.family/tokens/bsc/PIXLcontractaddress?r=whalemo')
   })
 
   it('falls back to Dexscreener where the platform does not cover the chain', () => {

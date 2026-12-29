@@ -29,6 +29,10 @@ export function DashboardFooter() {
           <span>© {new Date().getFullYear()} WhaleMo</span>
         </div>
       </div>
+      <p className="mx-auto mt-4 max-w-dashboard text-xs text-whalemo-muted">
+        Links to Axiom, FOMO and Pump.fun, here and in Telegram alerts, are referral links. WhaleMo may earn a reward if you sign up or trade through them.
+        Jupiter swaps made in WhaleMo include a 0.5% fee, shared between WhaleMo and Jupiter.
+      </p>
     </footer>
   )
 }

@@ -48,7 +48,7 @@ export function formatAlertMessage(
       ? ` · ${token.priceChange24h >= 0 ? '+' : ''}${token.priceChange24h.toFixed(1)}% 24h`
       : ''
     const traders = `${token.walletCount} top trader${token.walletCount === 1 ? '' : 's'}`
-    return `<a href="${platformTokenUrl(platform, chain, token.contract)}"><b>${label}</b></a> · ${traders} · ${compactUsd(token.marketCap)} mcap${change}`
+    return `<a href="${escape(platformTokenUrl(platform, chain, token.contract))}"><b>${label}</b></a> · ${traders} · ${compactUsd(token.marketCap)} mcap${change}`
   })
   const more = tokens.length > MAX_LISTED ? `\n…and ${tokens.length - MAX_LISTED} more` : ''
   const count = tokens.length === 1 ? '1 new token' : `${tokens.length} new tokens`

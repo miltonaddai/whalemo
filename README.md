@@ -21,6 +21,7 @@ cp nodex-backend/.env.example nodex-backend/.env
 
 | Command | Does |
 | --- | --- |
+| `npm run dev` | API and frontend together (Ctrl+C stops both). Reads `nodex-backend/.env` and `.env.local` |
 | `npm run dev:api` | API on http://localhost:3001 |
 | `npm run dev:web` | Frontend dev server (proxies `/api` to the API) |
 | `npm run worker` | Run the alpha worker |
