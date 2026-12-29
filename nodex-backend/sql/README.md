@@ -13,7 +13,7 @@ sql/
     ├── schema.sql
     └── migrations/
         ├── 001-stripe-columns.sql
-        └── 002-watchlist-tokens.sql
+        └── 002-... through 007-...
 ```
 
 ## Setting up or upgrading a database

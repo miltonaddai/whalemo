@@ -177,8 +177,11 @@ create table if not exists public.telegram_links (
   username text,
   -- Send the built-in early-signal alert to Telegram.
   early_signals boolean not null default true,
+  -- The site token links in alerts open; see lib/link-platforms.ts.
+  link_platform text not null default 'dexscreener',
   linked_at timestamptz not null default now()
 );
+alter table public.telegram_links add column if not exists link_platform text not null default 'dexscreener';
 
 -- Single-use codes behind the "Connect Telegram" link. They expire after a few minutes.
 create table if not exists public.telegram_link_codes (

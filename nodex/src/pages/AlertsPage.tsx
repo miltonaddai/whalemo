@@ -10,6 +10,7 @@ import { RuleEditor, draftsFrom, readDrafts, type DraftRule } from '@/components
 import { Toggle } from '@/components/ui/toggle'
 import { describeRule, type Alert } from '@/lib/custom-filters'
 import { playChime } from '@/lib/chime'
+import { TOKEN_PLATFORMS } from '@/lib/token-platforms'
 import { cn } from '@/lib/utils'
 import { useAlertsStore } from '@/stores/alertsStore'
 import { useEarlySignalStore } from '@/stores/earlySignalStore'
@@ -127,6 +128,51 @@ function AlertEditor({ editing, onClose }: { editing: Alert | null; onClose: () 
   )
 }
 
+/** Picks the site that token links in Telegram alerts open. */
+function LinkPlatformPicker() {
+  const value = useTelegramStore((s) => s.linkPlatform)
+  const setLinkPlatform = useTelegramStore((s) => s.setLinkPlatform)
+  const selected = TOKEN_PLATFORMS.find((platform) => platform.id === value)
+
+  return (
+    <fieldset className="border-t border-whalemo-line pt-4">
+      <legend className="sr-only">Token links in Telegram open in</legend>
+      <div aria-hidden className="mb-2 text-sm font-medium">
+        Token links open in
+      </div>
+      <div className="flex flex-wrap gap-2">
+        {TOKEN_PLATFORMS.map((platform) => (
+          <label
+            key={platform.id}
+            className={cn(
+              'inline-flex h-10 cursor-pointer items-center gap-2 border px-3 text-sm transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-whalemo-teal',
+              platform.id === value
+                ? 'border-whalemo-teal bg-whalemo-teal/10'
+                : 'border-whalemo-line text-whalemo-muted hover:border-whalemo-teal/50'
+            )}
+          >
+            <input
+              type="radio"
+              name="telegram-link-platform"
+              value={platform.id}
+              checked={platform.id === value}
+              onChange={() => void setLinkPlatform(platform.id)}
+              className="sr-only"
+            />
+            <img src={platform.icon} alt="" className="h-5 w-5 rounded" />
+            {platform.name}
+          </label>
+        ))}
+      </div>
+      {selected?.solanaOnly ? (
+        <p className="mt-2 text-xs text-whalemo-muted">
+          {selected.name} links work for Solana tokens. Tokens on other chains open in Dexscreener.
+        </p>
+      ) : null}
+    </fieldset>
+  )
+}
+
 /** Connects a Telegram chat, so alerts reach the user even with WhaleMo closed. */
 function TelegramCard() {
   const { loaded, configured, linked, username, waiting, pendingUrl, connect, disconnect } = useTelegramStore()
@@ -136,7 +182,8 @@ function TelegramCard() {
   if (!loaded || !configured) return null
 
   return (
-    <section className="mb-10 flex flex-col gap-4 border border-whalemo-line bg-whalemo-surface p-5 sm:flex-row sm:items-center sm:justify-between">
+    <section className="mb-10 flex flex-col gap-4 border border-whalemo-line bg-whalemo-surface p-5">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
       <div className="flex min-w-0 items-start gap-4">
         <span className="flex h-10 w-10 shrink-0 items-center justify-center bg-[#229ED9]/15 text-[#229ED9]">
           <Send className="h-5 w-5" />
@@ -171,6 +218,8 @@ function TelegramCard() {
           {waiting ? 'Waiting for Telegram…' : 'Connect Telegram'}
         </button>
       )}
+      </div>
+      {linked ? <LinkPlatformPicker /> : null}
     </section>
   )
 }

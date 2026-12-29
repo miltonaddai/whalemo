@@ -1,6 +1,7 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 import { compactUsd, formatAlertMessage, MAX_LISTED, type AlertToken } from './telegram-format'
+import type { LinkPlatform } from './link-platforms'
 
 const token = (symbol: string, extra: Partial<AlertToken> = {}): AlertToken => ({
   contract: `${symbol}contractaddress`,
@@ -27,6 +28,22 @@ describe('formatAlertMessage', () => {
     assert.match(html, /^🐋 <b>Alert: Small caps<\/b> · Solana\n2 new tokens\n\n/)
     assert.match(html, /<a href="https:\/\/dexscreener.com\/solana\/PIXLcontractaddress"><b>PIXL<\/b><\/a> · 5 top traders · \$480K mcap · \+41\.2% 24h/)
     assert.match(html, /NOVA<\/b><\/a> · 1 top trader · \$480K mcap · -3\.0% 24h/)
+  })
+
+  it('links to the chosen platform', () => {
+    const link = (platform: LinkPlatform, chain: string) =>
+      formatAlertMessage('Early signal', chain, [token('PIXL')], platform).match(/href="([^"]+)"/)?.[1]
+    assert.equal(link('axiom', 'solana'), 'https://axiom.trade/token/PIXLcontractaddress')
+    assert.equal(link('jupiter', 'solana'), 'https://jup.ag/tokens/PIXLcontractaddress')
+    assert.equal(link('pump', 'solana'), 'https://pump.fun/coin/PIXLcontractaddress')
+    assert.equal(link('fomo', 'bsc'), 'https://fomo.family/tokens/bsc/PIXLcontractaddress')
+  })
+
+  it('falls back to Dexscreener where the platform does not cover the chain', () => {
+    for (const platform of ['axiom', 'jupiter', 'pump'] as const) {
+      const html = formatAlertMessage('Early signal', 'bsc', [token('PIXL')], platform)
+      assert.ok(html.includes('href="https://dexscreener.com/bsc/PIXLcontractaddress"'))
+    }
   })
 
   it('escapes names so a token cannot inject markup', () => {

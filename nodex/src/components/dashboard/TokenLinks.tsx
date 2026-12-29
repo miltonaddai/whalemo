@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { Check, Copy } from 'lucide-react'
 import { TokenAvatar } from '@/components/dashboard/TokenAvatar'
-import { tokenUrl } from '@/lib/chains'
+import { TOKEN_PLATFORMS } from '@/lib/token-platforms'
 import { cn } from '@/lib/utils'
 import { markTokenViewed } from '@/lib/viewed-tokens'
 
@@ -15,26 +15,12 @@ interface App {
   url: string
 }
 
-/**
- * Where a token can be opened. Pump.fun, Axiom and Jupiter only take Solana mints in these URLs, so other
- * chains get FOMO and Dexscreener. Icons live in public/apps.
- */
+/** Where a token can be opened: every platform on Solana, FOMO and Dexscreener on other chains. */
 function appsFor(chain: string, contract: string): App[] {
-  const apps: App[] = [
-    { id: 'fomo', name: 'FOMO', note: 'Social trading', icon: '/apps/fomo.png', url: `https://fomo.family/tokens/${chain}/${contract}` },
-  ]
-  const solana = chain === 'solana'
-  if (solana) {
-    apps.push({ id: 'jupiter', name: 'Jupiter', note: 'Swap aggregator', icon: '/apps/jupiter.png', url: `https://jup.ag/tokens/${contract}` })
-  }
-  apps.push({ id: 'dexscreener', name: 'Dexscreener', note: 'Charts and pairs', icon: '/apps/dexscreener.png', url: tokenUrl(chain, contract) })
-  if (solana) {
-    apps.push(
-      { id: 'axiom', name: 'Axiom', note: 'Trading terminal', icon: '/apps/axiom.png', url: `https://axiom.trade/token/${contract}` },
-      { id: 'pump', name: 'Pump.fun', note: 'Launchpad', icon: '/apps/pump.png', url: `https://pump.fun/coin/${contract}` }
-    )
-  }
-  return apps
+  return TOKEN_PLATFORMS.filter((platform) => chain === 'solana' || !platform.solanaOnly).map((platform) => ({
+    ...platform,
+    url: platform.url(chain, contract),
+  }))
 }
 
 /* Geometry of the fan. The token sits at the left middle of the box; the apps lie on an arc

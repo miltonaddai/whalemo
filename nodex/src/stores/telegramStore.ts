@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { api } from '@/lib/api'
+import type { TokenPlatformId } from '@/lib/token-platforms'
 import { toast } from '@/stores/toastStore'
 import { isSignedIn, requireSubscription } from '@/stores/accessPromptStore'
 
@@ -15,6 +16,8 @@ interface TelegramState {
   linked: boolean
   username: string | null
   earlySignals: boolean
+  /** The site token links in Telegram alerts open. */
+  linkPlatform: TokenPlatformId
   /** A link was opened and we're waiting for the user to press Start in Telegram. */
   waiting: boolean
   /** The last link, in case the browser blocked the new tab. */
@@ -23,6 +26,7 @@ interface TelegramState {
   connect: () => Promise<void>
   disconnect: () => Promise<void>
   setEarlySignals: (on: boolean) => Promise<void>
+  setLinkPlatform: (platform: TokenPlatformId) => Promise<void>
   reset: () => void
 }
 
@@ -37,6 +41,7 @@ const initial = {
   linked: false,
   username: null,
   earlySignals: true,
+  linkPlatform: 'dexscreener' as TokenPlatformId,
   waiting: false,
   pendingUrl: null,
 }
@@ -109,6 +114,18 @@ export const useTelegramStore = create<TelegramState>((set, get) => ({
       await api.telegram.settings({ earlySignals: on })
     } catch (err) {
       set({ earlySignals: previous })
+      toast({ title: 'Could not update Telegram', description: err instanceof Error ? err.message : undefined, tone: 'error' })
+    }
+  },
+
+  setLinkPlatform: async (platform) => {
+    const previous = get().linkPlatform
+    if (platform === previous) return
+    set({ linkPlatform: platform })
+    try {
+      await api.telegram.settings({ linkPlatform: platform })
+    } catch (err) {
+      set({ linkPlatform: previous })
       toast({ title: 'Could not update Telegram', description: err instanceof Error ? err.message : undefined, tone: 'error' })
     }
   },

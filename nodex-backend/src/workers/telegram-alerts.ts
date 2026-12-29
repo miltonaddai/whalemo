@@ -105,7 +105,7 @@ export async function deliverTelegramAlerts(): Promise<void> {
 
           const wait = lastSentAt + PER_CHAT_GAP_MS - Date.now()
           if (wait > 0) await sleep(wait)
-          await sendMessage(link.chatId, formatAlertMessage(watch.title, chain, fresh), [
+          await sendMessage(link.chatId, formatAlertMessage(watch.title, chain, fresh, link.linkPlatform), [
             [{ text: 'Open in WhaleMo', url: `${config.frontendUrl}${watch.viewPath(chain)}` }],
           ])
           lastSentAt = Date.now()

@@ -1,5 +1,6 @@
 import { createDemoSession, isDemoMode } from './demo-auth'
 import type { Alert, FilterRule, SavedFilter } from './custom-filters'
+import type { TokenPlatformId } from './token-platforms'
 
 const API_BASE = import.meta.env.VITE_API_URL || '/api'
 
@@ -329,16 +330,21 @@ export const api = {
       request<SavedFilter>('/filters', { method: 'POST', body: JSON.stringify({ name, rules }) }),
     remove: (id: string) => request<{ success: boolean }>(`/filters/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   },
-  /** Telegram alerts: linking a chat, and whether early signals go there. */
+  /** Telegram alerts: linking a chat, whether early signals go there, and where token links open. */
   telegram: {
     status: () =>
-      request<{ configured: boolean; botUsername: string | null; linked: boolean; username: string | null; earlySignals: boolean }>(
-        '/telegram/status'
-      ),
+      request<{
+        configured: boolean
+        botUsername: string | null
+        linked: boolean
+        username: string | null
+        earlySignals: boolean
+        linkPlatform: TokenPlatformId
+      }>('/telegram/status'),
     link: () => request<{ url: string; expiresAt: string }>('/telegram/link', { method: 'POST' }),
     unlink: () => request<{ success: boolean }>('/telegram/link', { method: 'DELETE' }),
-    settings: (changes: { earlySignals: boolean }) =>
-      request<{ earlySignals: boolean }>('/telegram/settings', { method: 'PATCH', body: JSON.stringify(changes) }),
+    settings: (changes: { earlySignals?: boolean; linkPlatform?: TokenPlatformId }) =>
+      request<{ earlySignals: boolean; linkPlatform: TokenPlatformId }>('/telegram/settings', { method: 'PATCH', body: JSON.stringify(changes) }),
   },
   /** Alerts: background watches on the Smart Wallets data, kept on the account. */
   alerts: {

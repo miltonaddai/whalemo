@@ -1,4 +1,5 @@
 import { chainLabel } from './chains'
+import { DEFAULT_LINK_PLATFORM, platformTokenUrl, type LinkPlatform } from './link-platforms'
 
 /** The token fields an alert message shows. */
 export interface AlertToken {
@@ -29,15 +30,17 @@ export function compactUsd(value: number): string {
   return `$${Math.round(value)}`
 }
 
-export function dexscreenerUrl(chain: string, contract: string): string {
-  return `https://dexscreener.com/${encodeURIComponent(chain)}/${encodeURIComponent(contract)}`
-}
-
 /**
  * The Telegram message for one alert on one chain: a title line, then each new token with its top
- * trader count, market cap and 24h move, linked to its chart. HTML parse mode.
+ * trader count, market cap and 24h move, linked to its page on the user's chosen
+ * platform. HTML parse mode.
  */
-export function formatAlertMessage(title: string, chain: string, tokens: AlertToken[]): string {
+export function formatAlertMessage(
+  title: string,
+  chain: string,
+  tokens: AlertToken[],
+  platform: LinkPlatform = DEFAULT_LINK_PLATFORM
+): string {
   const listed = tokens.slice(0, MAX_LISTED)
   const lines = listed.map((token) => {
     const label = escape(token.symbol || token.name || token.contract.slice(0, 6))
@@ -45,7 +48,7 @@ export function formatAlertMessage(title: string, chain: string, tokens: AlertTo
       ? ` · ${token.priceChange24h >= 0 ? '+' : ''}${token.priceChange24h.toFixed(1)}% 24h`
       : ''
     const traders = `${token.walletCount} top trader${token.walletCount === 1 ? '' : 's'}`
-    return `<a href="${dexscreenerUrl(chain, token.contract)}"><b>${label}</b></a> · ${traders} · ${compactUsd(token.marketCap)} mcap${change}`
+    return `<a href="${platformTokenUrl(platform, chain, token.contract)}"><b>${label}</b></a> · ${traders} · ${compactUsd(token.marketCap)} mcap${change}`
   })
   const more = tokens.length > MAX_LISTED ? `\n…and ${tokens.length - MAX_LISTED} more` : ''
   const count = tokens.length === 1 ? '1 new token' : `${tokens.length} new tokens`

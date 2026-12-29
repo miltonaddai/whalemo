@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto'
+import { DEFAULT_LINK_PLATFORM, isLinkPlatform, type LinkPlatform } from '../lib/link-platforms'
 import { isDemoMode } from './demo-auth'
 import { getSupabaseAdmin } from './supabase'
 
@@ -12,8 +13,12 @@ export interface TelegramLink {
   chatId: number
   username: string | null
   earlySignals: boolean
+  /** The site token links in alerts open. */
+  linkPlatform: LinkPlatform
   linkedAt: string
 }
+
+export type TelegramSettings = Partial<Pick<TelegramLink, 'earlySignals' | 'linkPlatform'>>
 
 const CODE_TTL_MS = 10 * 60 * 1000
 
@@ -28,6 +33,8 @@ interface LinkRow {
   chat_id: number | string
   username: string | null
   early_signals: boolean
+  /** Missing until migration 007 has run. Rows are read with '*' so links keep working without it. */
+  link_platform?: string
   linked_at: string
 }
 
@@ -36,6 +43,7 @@ const toLink = (row: LinkRow): TelegramLink => ({
   chatId: Number(row.chat_id),
   username: row.username,
   earlySignals: row.early_signals !== false,
+  linkPlatform: isLinkPlatform(row.link_platform) ? row.link_platform : DEFAULT_LINK_PLATFORM,
   linkedAt: row.linked_at,
 })
 
@@ -81,7 +89,7 @@ export async function getLink(userId: string): Promise<TelegramLink | null> {
   if (isDemoMode()) return demo.links.get(userId) ?? null
   const { data, error } = await getSupabaseAdmin()
     .from('telegram_links')
-    .select('user_id, chat_id, username, early_signals, linked_at')
+    .select('*')
     .eq('user_id', userId)
     .maybeSingle()
   if (error) throw error
@@ -92,7 +100,7 @@ export async function getLinkByChat(chatId: number): Promise<TelegramLink | null
   if (isDemoMode()) return [...demo.links.values()].find((link) => link.chatId === chatId) ?? null
   const { data, error } = await getSupabaseAdmin()
     .from('telegram_links')
-    .select('user_id, chat_id, username, early_signals, linked_at')
+    .select('*')
     .eq('chat_id', chatId)
     .maybeSingle()
   if (error) throw error
@@ -101,18 +109,29 @@ export async function getLinkByChat(chatId: number): Promise<TelegramLink | null
 
 export async function listLinks(): Promise<TelegramLink[]> {
   if (isDemoMode()) return [...demo.links.values()]
-  const { data, error } = await getSupabaseAdmin().from('telegram_links').select('user_id, chat_id, username, early_signals, linked_at')
+  const { data, error } = await getSupabaseAdmin().from('telegram_links').select('*')
   if (error) throw error
   return (data ?? []).map((row) => toLink(row as LinkRow))
 }
 
 /** Links a chat to a user. A chat belongs to one account, so any earlier owner of it is unlinked. */
 export async function linkChat(userId: string, chatId: number, username: string | null): Promise<TelegramLink> {
-  const link: TelegramLink = { userId, chatId, username, earlySignals: true, linkedAt: new Date().toISOString() }
+  const link: TelegramLink = {
+    userId,
+    chatId,
+    username,
+    earlySignals: true,
+    linkPlatform: DEFAULT_LINK_PLATFORM,
+    linkedAt: new Date().toISOString(),
+  }
   if (isDemoMode()) {
     for (const [key, value] of demo.links) if (value.chatId === chatId) demo.links.delete(key)
     const existing = demo.links.get(userId)
-    demo.links.set(userId, { ...link, earlySignals: existing?.earlySignals ?? true })
+    demo.links.set(userId, {
+      ...link,
+      earlySignals: existing?.earlySignals ?? link.earlySignals,
+      linkPlatform: existing?.linkPlatform ?? link.linkPlatform,
+    })
     return demo.links.get(userId)!
   }
   const admin = getSupabaseAdmin()
@@ -120,7 +139,7 @@ export async function linkChat(userId: string, chatId: number, username: string 
   const { data, error } = await admin
     .from('telegram_links')
     .upsert({ user_id: userId, chat_id: chatId, username, linked_at: link.linkedAt }, { onConflict: 'user_id' })
-    .select('user_id, chat_id, username, early_signals, linked_at')
+    .select('*')
     .single()
   if (error) throw error
   return toLink(data as LinkRow)
@@ -144,17 +163,21 @@ export async function unlinkChat(chatId: number): Promise<void> {
   if (error) throw error
 }
 
-export async function setEarlySignals(userId: string, earlySignals: boolean): Promise<TelegramLink | null> {
+/** Changes only the settings given. Null when the user has no linked chat. */
+export async function updateSettings(userId: string, settings: TelegramSettings): Promise<TelegramLink | null> {
   if (isDemoMode()) {
     const link = demo.links.get(userId)
-    if (link) link.earlySignals = earlySignals
+    if (link) Object.assign(link, settings)
     return link ?? null
   }
+  const changes: Record<string, unknown> = {}
+  if (settings.earlySignals !== undefined) changes.early_signals = settings.earlySignals
+  if (settings.linkPlatform !== undefined) changes.link_platform = settings.linkPlatform
   const { data, error } = await getSupabaseAdmin()
     .from('telegram_links')
-    .update({ early_signals: earlySignals })
+    .update(changes)
     .eq('user_id', userId)
-    .select('user_id, chat_id, username, early_signals, linked_at')
+    .select('*')
     .maybeSingle()
   if (error) throw error
   return data ? toLink(data as LinkRow) : null

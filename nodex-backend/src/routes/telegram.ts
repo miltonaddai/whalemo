@@ -3,6 +3,7 @@ import { Router, Request, Response } from 'express'
 import { config } from '../config'
 import { authMiddleware, AuthRequest } from '../middleware/auth'
 import { subscriptionMiddleware } from '../middleware/subscription'
+import { DEFAULT_LINK_PLATFORM, isLinkPlatform, LINK_PLATFORMS } from '../lib/link-platforms'
 import { isTelegramConfigured, sendMessage } from '../services/telegram'
 import {
   consumeLinkCode,
@@ -10,9 +11,10 @@ import {
   getLink,
   getLinkByChat,
   linkChat,
-  setEarlySignals,
   unlinkChat,
   unlinkUser,
+  updateSettings,
+  type TelegramSettings,
 } from '../services/telegram-store'
 
 /**
@@ -32,6 +34,7 @@ router.get('/status', authMiddleware, async (req: AuthRequest, res: Response) =>
       linked: Boolean(link),
       username: link?.username ?? null,
       earlySignals: link?.earlySignals ?? true,
+      linkPlatform: link?.linkPlatform ?? DEFAULT_LINK_PLATFORM,
     })
   } catch (error) {
     console.error('Failed to read Telegram status:', error)
@@ -65,13 +68,26 @@ router.delete('/link', authMiddleware, async (req: AuthRequest, res: Response) =
   }
 })
 
-/** { earlySignals: boolean }: whether the built-in early-signal alert goes to Telegram. */
+/**
+ * { earlySignals?: boolean, linkPlatform?: string }: whether the built-in early-signal alert goes
+ * to Telegram, and the site token links in alerts open.
+ */
 router.patch('/settings', authMiddleware, subscriptionMiddleware, async (req: AuthRequest, res: Response) => {
-  if (typeof req.body?.earlySignals !== 'boolean') return res.status(400).json({ message: 'earlySignals must be true or false' })
+  const { earlySignals, linkPlatform } = req.body ?? {}
+  const settings: TelegramSettings = {}
+  if (earlySignals !== undefined) {
+    if (typeof earlySignals !== 'boolean') return res.status(400).json({ message: 'earlySignals must be true or false' })
+    settings.earlySignals = earlySignals
+  }
+  if (linkPlatform !== undefined) {
+    if (!isLinkPlatform(linkPlatform)) return res.status(400).json({ message: `linkPlatform must be one of ${LINK_PLATFORMS.join(', ')}` })
+    settings.linkPlatform = linkPlatform
+  }
+  if (Object.keys(settings).length === 0) return res.status(400).json({ message: 'No settings to update' })
   try {
-    const link = await setEarlySignals(req.user!.id, req.body.earlySignals)
+    const link = await updateSettings(req.user!.id, settings)
     if (!link) return res.status(400).json({ message: 'Connect Telegram first' })
-    res.json({ earlySignals: link.earlySignals })
+    res.json({ earlySignals: link.earlySignals, linkPlatform: link.linkPlatform })
   } catch (error) {
     console.error('Failed to update Telegram settings:', error)
     res.status(500).json({ message: 'Could not update your Telegram settings' })
