@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
-import { Wallet, Star, LogOut, Moon, Sun, ScanEye, ScanSearch, Settings, Bell } from 'lucide-react'
+import { Wallet, Star, LogOut, Moon, Sun, ScanEye, ScanSearch, Settings, Bell, Menu, X, LayoutDashboard, LogIn } from 'lucide-react'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
+import { MobileMenuItem } from '@/components/layout/MobileMenuItem'
 import { BrandLogo } from '@/components/layout/BrandLogo'
 import {
   DropdownMenu,
@@ -73,6 +74,9 @@ export function Navbar({ variant = 'public' }: NavbarProps) {
   const [scrolled, setScrolled] = useState(false)
   const [animateIn] = useState(() => !hasEntered)
   const unseenAlerts = useEarlySignalStore((s) => s.unseen)
+  const [menuOpen, setMenuOpen] = useState(false)
+  const barRef = useRef<HTMLDivElement>(null)
+  const menuButtonRef = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
     hasEntered = true
@@ -81,6 +85,24 @@ export function Navbar({ variant = 'public' }: NavbarProps) {
     window.addEventListener('scroll', onScroll, { passive: true })
     return () => window.removeEventListener('scroll', onScroll)
   }, [])
+
+  useEffect(() => {
+    if (!menuOpen) return
+    const onPointer = (event: PointerEvent) => {
+      if (!barRef.current?.contains(event.target as Node)) setMenuOpen(false)
+    }
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return
+      setMenuOpen(false)
+      menuButtonRef.current?.focus()
+    }
+    window.addEventListener('pointerdown', onPointer)
+    window.addEventListener('keydown', onKey)
+    return () => {
+      window.removeEventListener('pointerdown', onPointer)
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [menuOpen])
 
   const handleLogout = () => {
     logout()
@@ -114,10 +136,6 @@ export function Navbar({ variant = 'public' }: NavbarProps) {
             Settings
           </Link>
         </DropdownMenuItem>
-        <DropdownMenuItem onClick={toggleTheme} className="cursor-pointer sm:hidden">
-          {theme === 'dark' ? <Sun className="mr-2 h-4 w-4" /> : <Moon className="mr-2 h-4 w-4" />}
-          {theme === 'dark' ? 'Light mode' : 'Dark mode'}
-        </DropdownMenuItem>
         <DropdownMenuItem onClick={handleLogout} className="cursor-pointer text-whalemo-red">
           <LogOut className="mr-2 h-4 w-4" />
           Log out
@@ -126,14 +144,11 @@ export function Navbar({ variant = 'public' }: NavbarProps) {
     </DropdownMenu>
   ) : null
 
-  const themeToggle = (className?: string) => (
+  const themeToggle = (
     <button
       type="button"
       onClick={toggleTheme}
-      className={cn(
-        'relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-md text-whalemo-muted transition-colors hover:bg-whalemo-raised hover:text-whalemo-teal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-whalemo-teal/50',
-        className
-      )}
+      className="relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-md text-whalemo-muted transition-colors hover:bg-whalemo-raised hover:text-whalemo-teal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-whalemo-teal/50"
       aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
       title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
     >
@@ -156,9 +171,9 @@ export function Navbar({ variant = 'public' }: NavbarProps) {
     'whitespace-nowrap rounded-md bg-whalemo-accent px-5 py-2 text-sm font-medium text-whalemo-on-accent transition-opacity hover:opacity-90'
 
   // Visitors who aren't signed in: log in and sign up. Everything else on the site is open to them.
-  const guestActions = (compact: boolean) => (
+  const guestActions = (
     <>
-      <Link to="/login" className={cn(textLink, compact && 'hidden sm:inline-flex')}>
+      <Link to="/login" className={textLink}>
         Login
       </Link>
       <SignupLink className={pillLink}>Sign up</SignupLink>
@@ -178,7 +193,7 @@ export function Navbar({ variant = 'public' }: NavbarProps) {
                 to={path}
                 title={label}
                 className={cn(
-                  'relative flex items-center gap-1.5 rounded-sm px-2.5 py-2 text-sm transition-colors sm:px-3.5',
+                  'relative flex items-center gap-1.5 rounded-sm px-3.5 py-2 text-sm transition-colors',
                   active ? 'text-whalemo-on-accent' : 'text-whalemo-muted hover:text-white'
                 )}
               >
@@ -190,20 +205,20 @@ export function Navbar({ variant = 'public' }: NavbarProps) {
                   />
                 ) : null}
                 <Icon className="relative h-4 w-4" />
-                <span className="relative hidden md:inline">{label}</span>
+                <span className="relative">{label}</span>
               </Link>
             )
           })}
         </div>
-        <span className="mx-1 hidden h-5 w-px bg-whalemo-line sm:block" />
-        {/* Alerts: the count of new ones since the tab was last looked at. On phones it's in the account menu. */}
+        <span className="mx-1 h-5 w-px bg-whalemo-line" />
+        {/* Alerts: the count of new ones since the tab was last looked at. */}
         {user ? (
           <Link
             to="/alerts"
             title="Alerts"
             aria-label={unseenAlerts ? `Alerts, ${unseenAlerts} new` : 'Alerts'}
             className={cn(
-              'relative hidden h-9 w-9 shrink-0 items-center justify-center rounded-md transition-colors hover:bg-whalemo-raised hover:text-whalemo-teal sm:flex',
+              'relative flex h-9 w-9 shrink-0 items-center justify-center rounded-md transition-colors hover:bg-whalemo-raised hover:text-whalemo-teal',
               location.pathname === '/alerts' ? 'text-whalemo-teal' : 'text-whalemo-muted'
             )}
           >
@@ -215,10 +230,9 @@ export function Navbar({ variant = 'public' }: NavbarProps) {
             ) : null}
           </Link>
         ) : (
-          guestActions(true)
+          guestActions
         )}
-        {/* On phones the toggle lives in the account menu, to leave room for the wordmark. */}
-        {themeToggle(user ? 'hidden sm:flex' : undefined)}
+        {themeToggle}
         {avatar}
       </>
     )
@@ -228,7 +242,7 @@ export function Navbar({ variant = 'public' }: NavbarProps) {
         <Link to={DASHBOARD_HOME_PATH} className={pillLink}>
           Dashboard
         </Link>
-        {themeToggle()}
+        {themeToggle}
         {avatar}
       </>
     )
@@ -238,11 +252,64 @@ export function Navbar({ variant = 'public' }: NavbarProps) {
         <Link to={DASHBOARD_HOME_PATH} className={textLink}>
           Open app
         </Link>
-        {guestActions(true)}
-        {themeToggle()}
+        {guestActions}
+        {themeToggle}
       </>
     )
   }
+
+  const closeMenu = () => setMenuOpen(false)
+  const menuLink = (path: string, label: string, icon: typeof Bell, badge?: ReactNode) => (
+    <MobileMenuItem key={path} to={path} icon={icon} active={location.pathname === path} badge={badge} onClick={closeMenu}>
+      {label}
+    </MobileMenuItem>
+  )
+
+  // Below the lg breakpoint everything in `actions` moves in here.
+  const mobileMenu = (
+    <motion.div
+      id="mobile-menu"
+      initial={{ opacity: 0, y: -8 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: -8 }}
+      transition={{ duration: 0.15 }}
+      className="absolute inset-x-0 top-full mt-2 max-h-[calc(100dvh-6rem)] divide-y divide-whalemo-line overflow-y-auto rounded-md border border-whalemo-line bg-whalemo-surface shadow-[0_16px_40px_-12px_rgba(0,0,0,0.5)] lg:hidden"
+    >
+      <div className="p-2">
+        {variant === 'dashboard'
+          ? navItems.map(({ label, path, icon }) => menuLink(path, label, icon))
+          : menuLink(DASHBOARD_HOME_PATH, isAuthenticated ? 'Dashboard' : 'Open app', LayoutDashboard)}
+      </div>
+      <div className="p-2">
+        {user ? (
+          <>
+            <p className="truncate px-3 py-2 text-xs text-whalemo-muted">{user.email}</p>
+            {menuLink(
+              '/alerts',
+              'Alerts',
+              Bell,
+              unseenAlerts ? (
+                <span className="bg-whalemo-amber px-1.5 text-xs leading-5 font-bold text-[#111]">
+                  {unseenAlerts > 9 ? '9+' : unseenAlerts} new
+                </span>
+              ) : null
+            )}
+            {menuLink('/settings', 'Settings', Settings)}
+          </>
+        ) : (
+          menuLink('/login', 'Login', LogIn)
+        )}
+        <MobileMenuItem icon={theme === 'dark' ? Sun : Moon} onClick={toggleTheme}>
+          {theme === 'dark' ? 'Light mode' : 'Dark mode'}
+        </MobileMenuItem>
+        {user ? (
+          <MobileMenuItem icon={LogOut} onClick={handleLogout} className="text-whalemo-red">
+            Log out
+          </MobileMenuItem>
+        ) : null}
+      </div>
+    </motion.div>
+  )
 
   return (
     <motion.header
@@ -251,21 +318,38 @@ export function Navbar({ variant = 'public' }: NavbarProps) {
       transition={{ duration: 0.5, ease: 'easeOut' }}
       className="pointer-events-none fixed inset-x-0 top-0 z-50 flex justify-center px-3 pt-3 md:pt-4"
     >
-      <motion.nav
-        layout
-        transition={spring}
-        className={cn(
-          'pointer-events-auto flex max-w-full items-center gap-3 rounded-md border border-whalemo-line bg-whalemo-surface p-2.5 transition-shadow duration-300',
-          variant === 'public' ? 'w-full max-w-3xl justify-between' : 'w-full max-w-6xl justify-between',
-          scrolled ? 'shadow-[0_10px_30px_-12px_rgba(0,0,0,0.45)]' : 'shadow-[0_2px_10px_-6px_rgba(0,0,0,0.25)]'
-        )}
-      >
-        <Logo
-          linked={!isAuthenticated}
-          sizeClass={variant === 'dashboard' ? 'h-5 sm:h-7' : 'h-[22px] sm:h-7'}
-        />
-        <div className="flex items-center gap-1">{actions}</div>
-      </motion.nav>
+      <div ref={barRef} className={cn('pointer-events-auto relative w-full', variant === 'public' ? 'max-w-3xl' : 'max-w-6xl')}>
+        <motion.nav
+          layout
+          transition={spring}
+          className={cn(
+            'flex items-center justify-between gap-3 rounded-md border border-whalemo-line bg-whalemo-surface p-2.5 transition-shadow duration-300',
+            scrolled ? 'shadow-[0_10px_30px_-12px_rgba(0,0,0,0.45)]' : 'shadow-[0_2px_10px_-6px_rgba(0,0,0,0.25)]'
+          )}
+        >
+          <Logo
+            linked={!isAuthenticated}
+            sizeClass={variant === 'dashboard' ? 'h-5 sm:h-7' : 'h-[22px] sm:h-7'}
+          />
+          <div className="hidden items-center gap-1 lg:flex">{actions}</div>
+          <div className="flex items-center gap-1 lg:hidden">
+            {user ? null : <SignupLink className={pillLink}>Sign up</SignupLink>}
+            <button
+              ref={menuButtonRef}
+              type="button"
+              onClick={() => setMenuOpen(!menuOpen)}
+              aria-expanded={menuOpen}
+              aria-controls="mobile-menu"
+              aria-label={`${menuOpen ? 'Close' : 'Open'} menu${user && unseenAlerts ? `, ${unseenAlerts} new alerts` : ''}`}
+              className="relative flex h-10 w-10 items-center justify-center rounded-md text-whalemo-foreground transition-colors hover:bg-whalemo-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-whalemo-teal/50"
+            >
+              {menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+              {user && unseenAlerts && !menuOpen ? <span className="absolute top-2 right-2 h-2 w-2 rounded-full bg-whalemo-amber" /> : null}
+            </button>
+          </div>
+        </motion.nav>
+        <AnimatePresence>{menuOpen ? mobileMenu : null}</AnimatePresence>
+      </div>
     </motion.header>
   )
 }
