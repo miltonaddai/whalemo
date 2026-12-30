@@ -12,6 +12,7 @@ const WALLET_APPS = [
 ]
 
 const SWAP_PARAM = 'buy'
+const WALLET_PARAM = 'wallet'
 
 /** Links that open this token's swap in each wallet app. */
 export function walletAppLinks(contract: string) {
@@ -21,14 +22,28 @@ export function walletAppLinks(contract: string) {
   return WALLET_APPS.map(({ name, icon, browse }) => ({
     name,
     icon,
-    href: `${browse}${encodeURIComponent(swap)}?ref=${encodeURIComponent(origin)}`,
+    href: `${browse}${encodeURIComponent(`${swap}&${WALLET_PARAM}=${name}`)}?ref=${encodeURIComponent(origin)}`,
   }))
 }
 
-/** The token a link from walletAppLinks asks to buy, or null. */
-export function linkedSwapContract(search: string): string | null {
-  const contract = new URLSearchParams(search).get(SWAP_PARAM)
-  return contract && /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(contract) ? contract : null
+/** What a link from walletAppLinks asks for: the token to buy and the wallet to connect. */
+export function linkedSwap(search: string): { contract: string; wallet: string | null } | null {
+  const params = new URLSearchParams(search)
+  const contract = params.get(SWAP_PARAM)
+  if (!contract || !/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(contract)) return null
+  const wallet = WALLET_APPS.find((app) => app.name === params.get(WALLET_PARAM))
+  return { contract, wallet: wallet?.name ?? null }
+}
+
+/** Whether this browser has the wallet, asked the way the Wallet Standard has apps ask. */
+export function hasWallet(name: string): boolean {
+  let found = false
+  const register = (...wallets: { name: string }[]) => {
+    found ||= wallets.some((wallet) => wallet.name === name)
+    return () => {}
+  }
+  window.dispatchEvent(new CustomEvent('wallet-standard:app-ready', { detail: { register } }))
+  return found
 }
 
 export function isPhone(): boolean {

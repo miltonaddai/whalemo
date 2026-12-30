@@ -4,7 +4,7 @@
  * this one, not on links to jup.ag. Docs: https://developers.jup.ag/docs/tool-kits/plugin.md
  */
 
-import { isPhone } from '@/lib/wallet-links'
+import { hasWallet, isPhone } from '@/lib/wallet-links'
 import type { SwapToken } from '@/stores/swapStore'
 
 /** WhaleMo's account under Jupiter's Ultra referral project. It collects fees in SOL and USDC. */
@@ -172,6 +172,30 @@ function placeWallets(slot: HTMLElement) {
   else if (header.nextSibling !== slot) header.after(slot)
 }
 
+/** Checks until `check` gives something truthy, and returns it; undefined if the time runs out. */
+async function until<T>(check: () => T, timeoutMs: number): Promise<T | undefined> {
+  for (const deadline = Date.now() + timeoutMs; Date.now() < deadline; ) {
+    const result = check()
+    if (result) return result
+    await new Promise((resolve) => setTimeout(resolve, 20))
+  }
+}
+
+/**
+ * Picks a wallet in Jupiter's form for the user, who chose it before a link brought them into its
+ * app. The wallet may still ask them to approve. Without that wallet here, the form stays as it is.
+ */
+export async function connectWallet(name: string): Promise<void> {
+  // Wallets can add themselves a moment after the page loads.
+  if (!(await until(() => hasWallet(name), 4000))) return
+  const connect = [...(form?.querySelectorAll('button') ?? [])].find((button) => button.textContent === 'Connect Wallet')
+  // No such button: Jupiter has already reconnected the wallet used last time.
+  connect?.click()
+  if (!connect) return
+  const listed = await until(() => [...(form?.querySelectorAll('.grid h2') ?? [])].find((wallet) => wallet.textContent === name), 2000)
+  listed?.closest('button')?.click()
+}
+
 function typeAmount(input: HTMLInputElement, value: string) {
   // React ignores a value set on the element directly; this is what typing looks like to it.
   Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, value)
@@ -189,9 +213,7 @@ export async function sellPercent(percent: number): Promise<void> {
   typeAmount(input, '')
   balance.click()
   if (percent === 100) return
-  for (let waited = 0; !input.value && waited < 1000; waited += 10) {
-    await new Promise((resolve) => setTimeout(resolve, 10))
-  }
+  await until(() => input.value, 1000)
   // Jupiter writes numbers the way the browser's language does.
   const decimal = new Intl.NumberFormat(navigator.languages[0] ?? navigator.language).format(1.1).charAt(1)
   const [whole, fraction = ''] = input.value.split(decimal).map((part) => part.replace(/\D/g, ''))

@@ -4,10 +4,10 @@ import { X } from 'lucide-react'
 import { SwapAmountPicker } from '@/components/dashboard/SwapAmountPicker'
 import { SwapWalletLinks } from '@/components/dashboard/SwapWalletLinks'
 import { TokenAvatar } from '@/components/dashboard/TokenAvatar'
-import { createSwapSlots, mountJupiterSwap, swapToken, SWAP_FEE_BPS } from '@/lib/jupiter-swap'
+import { connectWallet, createSwapSlots, mountJupiterSwap, swapToken, SWAP_FEE_BPS } from '@/lib/jupiter-swap'
 import { TOKEN_PLATFORMS } from '@/lib/token-platforms'
 import { cn } from '@/lib/utils'
-import { linkedSwapContract } from '@/lib/wallet-links'
+import { linkedSwap } from '@/lib/wallet-links'
 import { useSwapStore } from '@/stores/swapStore'
 
 const jupiterUrl = (contract: string) =>
@@ -27,13 +27,22 @@ export function SwapDrawer() {
   const [slots] = useState(createSwapSlots)
   const contract = token?.contract
 
+  // Set when arriving from a wallet app link (lib/wallet-links).
+  const [linked] = useState(() => linkedSwap(window.location.search))
+  const walletToConnect = useRef(linked?.wallet)
+
   // Overlapping mounts (another token picked while one loads): only the latest sets the status.
   const latest = useRef(0)
   const mount = useCallback((mint: string) => {
     const attempt = ++latest.current
     setStatus('loading')
     mountJupiterSwap(targetRef.current!, mint, slots).then(
-      () => attempt === latest.current && setStatus('ready'),
+      () => {
+        if (attempt !== latest.current) return
+        setStatus('ready')
+        if (walletToConnect.current) void connectWallet(walletToConnect.current)
+        walletToConnect.current = null
+      },
       () => attempt === latest.current && setStatus('failed')
     )
   }, [slots])
@@ -44,12 +53,11 @@ export function SwapDrawer() {
 
   useEffect(() => close(), [pathname, close])
 
-  // Arriving from a wallet app link (lib/wallet-links): carry on with that swap.
-  const [linked] = useState(() => linkedSwapContract(window.location.search))
+  // Carry on with the swap the link was for.
   useEffect(() => {
     if (!linked) return
     let current = true
-    void swapToken(linked).then((found) => current && openSwap(found))
+    void swapToken(linked.contract).then((found) => current && openSwap(found))
     return () => {
       current = false
     }
