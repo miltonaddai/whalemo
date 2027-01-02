@@ -267,7 +267,7 @@ export function LandingPage() {
                 The tokens smart money is buying, ranked.
               </h2>
               <p className="mt-6 max-w-md text-base leading-7 text-whalemo-muted md:text-lg">
-                Every token the most profitable traders are net buying, ordered by how many of them are in. Updated every two hours.
+                Every token the most profitable traders are net buying, ordered by how many of them are in.
               </p>
             </motion.div>
             <motion.div {...reveal} transition={{ ...reveal.transition, delay: 0.1 }} className="relative p-3 sm:p-5">
