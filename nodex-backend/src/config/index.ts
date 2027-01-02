@@ -123,6 +123,10 @@ export const config = {
   worker: {
     enabled: process.env.WORKER_ENABLED !== 'false',
     tokenSyncIntervalMinutes,
+    // How often FOMO's trade feed is read for each feed chain (Robinhood Chain, BNB Chain). Every
+    // read costs 250 FOMO credits. The feed held about 7 hours of Robinhood Chain buys when
+    // measured, so much longer gaps lose trades.
+    fomoFeedIntervalMinutes: parseInt(process.env.FOMO_FEED_INTERVAL_MINUTES || '240', 10),
     pipelineTimeoutMinutes: parseInt(process.env.WORKER_PIPELINE_TIMEOUT_MINUTES || '110', 10),
     providerRequestTimeoutMs: parseInt(process.env.PROVIDER_REQUEST_TIMEOUT_MS || '30000', 10),
     walletSyncIntervalMinutes: parseInt(process.env.WALLET_SYNC_INTERVAL_MINUTES || '60', 10),

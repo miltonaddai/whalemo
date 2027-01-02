@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { aggregateBuying, summarizeWalletFlows, type Swap } from './smart-money'
+import { aggregateBuying, isFeedDue, summarizeWalletFlows, type Swap } from './smart-money'
 
 const SOL = 'So11111111111111111111111111111111111111112'
 const USDC = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v'
@@ -119,4 +119,15 @@ test('BNB Chain swaps into BNB, WBNB or USDT are not buys, whatever the address 
     'bsc'
   )
   assert.deepEqual([...flows.keys()], ['0xMEME'])
+})
+
+test('a 4-hour feed is read on every second 2-hour run, even when runs drift', () => {
+  const now = 1_800_000_000
+  assert.equal(isFeedDue(null, now, 240, 120), true)
+  assert.equal(isFeedDue(now - 120 * 60, now, 240, 120), false)
+  assert.equal(isFeedDue(now - 125 * 60, now, 240, 120), false)
+  assert.equal(isFeedDue(now - 239 * 60, now, 240, 120), true)
+  assert.equal(isFeedDue(now - 240 * 60, now, 240, 120), true)
+  // A worker restart minutes after a read does not pay for another.
+  assert.equal(isFeedDue(now - 5 * 60, now, 240, 120), false)
 })

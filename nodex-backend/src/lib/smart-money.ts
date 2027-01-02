@@ -191,3 +191,13 @@ export function aggregateBuying(
       b.walletCount - a.walletCount || b.buyerRealizedPnl - a.buyerRealizedPnl || b.netBuyUsd - a.netBuyUsd
   )
 }
+
+/**
+ * Whether a feed last read at `lastReadAt` should be read on this run. Runs never land exactly one
+ * interval apart, so a read less than half a run early counts as due; otherwise a run starting
+ * a few seconds early would push the read back a whole run.
+ */
+export function isFeedDue(lastReadAt: number | null, now: number, intervalMinutes: number, runMinutes: number): boolean {
+  if (lastReadAt === null) return true
+  return now - lastReadAt >= (intervalMinutes - runMinutes / 2) * 60
+}

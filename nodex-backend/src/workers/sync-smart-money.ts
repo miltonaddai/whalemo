@@ -1,6 +1,6 @@
 import { config } from '../config'
 import { fomoListAgeDays, fomoTraderList, isFomoListStale, walletForChain } from '../lib/fomo-traders'
-import { aggregateBuying, summarizeWalletFlows, type Swap, type TokenFlow } from '../lib/smart-money'
+import { aggregateBuying, isFeedDue, summarizeWalletFlows, type Swap, type TokenFlow } from '../lib/smart-money'
 import { getWalletSwapsSince } from '../services/birdeye'
 import { insertClickhouse, queryClickhouse } from '../services/clickhouse'
 import { getTokenInfo, getTokenMarketHealth } from '../services/dexscreener'
@@ -21,13 +21,15 @@ export const SMART_MONEY_CHAINS = new Set(['solana', 'robinhood', 'bsc'])
 /**
  * Chains read from FOMO's trade feed instead of per-wallet swap history. Robinhood Chain trades go
  * through FOMO's relayer, so wallet history misses them. On BNB Chain the feed costs 250 credits a
- * run, where per-wallet Birdeye reads would cost one call per tracked wallet with no cheap
+ * read, where per-wallet Birdeye reads would cost one call per tracked wallet with no cheap
  * "anything new?" check to skip idle ones.
  */
 const FEED_CHAINS = new Set(['robinhood', 'bsc'])
 
 /** worker_checkpoints key recording when each wallet's swaps were last fetched. */
 const FETCH_CHECKPOINT = 'smart-money-fetch'
+/** worker_checkpoints key recording when a chain's FOMO feed was last read. */
+const FEED_CHECKPOINT = 'smart-money-feed'
 /** How long a just-made swap may take to appear in Birdeye's history. */
 const INDEXING_MARGIN_SECONDS = 15 * 60
 
@@ -110,7 +112,8 @@ const FEED_QUOTE_SYMBOL: Record<string, string> = { robinhood: 'ETH', bsc: 'BNB'
 
 /**
  * The feed returns the newest events first and holds roughly the latest 200 per filter (about
- * 7 hours of Robinhood Chain buys), so a run every 2 hours reads everything since the last one.
+ * 7 hours of Robinhood Chain buys), so a read every 4 hours (FOMO_FEED_INTERVAL_MINUTES) gets everything
+ * since the last one.
  */
 const FEED_PAGE = 200
 
@@ -118,13 +121,28 @@ const FEED_PAGE = 200
  * Stores tracked traders' trades from FOMO's feed. On Robinhood Chain FOMO submits trades through
  * a relayer, so the trader's wallet never sends the swap and Birdeye's per-wallet swap history
  * shows almost nothing (1 of 212 wallets had a swap in 72 hours). The feed reports each trade by
- * trader, with its USD value. One buy and one sell call per run, 250 credits.
+ * trader, with its USD value. One buy and one sell call per read, 250 credits.
+ *
+ * Runs between reads make no FOMO call; the snapshot is rebuilt from stored trades with new prices.
  */
 async function fetchFeedSwaps(
   chain: string,
   wallets: TrackedWallet[],
   windowStart: number
 ): Promise<{ fetched: number; skipped: number; stored: number }> {
+  const now = Math.floor(Date.now() / 1000)
+  const [checkpoint] = await queryClickhouse<{ read_at: string }>(
+    `SELECT toUnixTimestamp(last_block_time) AS read_at FROM worker_checkpoints FINAL
+     WHERE worker = {worker:String} AND chain = {chain:String} AND entity_key = 'feed'`,
+    { worker: FEED_CHECKPOINT, chain }
+  )
+  const lastReadAt = checkpoint ? Number(checkpoint.read_at) : null
+  const { fomoFeedIntervalMinutes, tokenSyncIntervalMinutes } = config.worker
+  if (!isFeedDue(lastReadAt, now, fomoFeedIntervalMinutes, tokenSyncIntervalMinutes)) {
+    console.log(`[smart-money ${chain}] FOMO feed read ${Math.round((now - lastReadAt!) / 60)}m ago, using stored trades`)
+    return { fetched: 0, skipped: wallets.length, stored: 0 }
+  }
+
   const tracked = new Set(wallets.map((w) => w.wallet.toLowerCase()))
   const walletByUser = new Map<string, string>()
   for (const trader of fomoTraderList().traders) {
@@ -132,20 +150,20 @@ async function fetchFeedSwaps(
     if (wallet && tracked.has(wallet.toLowerCase())) walletByUser.set(trader.userId, wallet)
   }
 
-  const fetchedAt = formatDate(Math.floor(Date.now() / 1000))
+  const fetchedAt = formatDate(now)
   const rows: Record<string, unknown>[] = []
   let fetched = 0
   for (const type of ['buy', 'sell'] as const) {
     // No `since`: the feed only holds its newest page, and stored rows deduplicate on event id,
-    // so reading the whole page each run is both complete and safe to repeat.
+    // so reading the whole page each time is both complete and safe to repeat.
     const alerts = (await getFomoAlerts({ type, chain, limit: FEED_PAGE })).filter(
       (alert) => alert.ts >= windowStart * 1000
     )
-    // Events are only lost if one page spans less time than the gap between runs.
+    // Events are only lost if one page spans less time than the gap since the last read.
     const oldest = Math.min(...alerts.map((alert) => alert.ts))
-    const runGapMs = config.worker.tokenSyncIntervalMinutes * 60_000
-    if (alerts.length >= FEED_PAGE && oldest > Date.now() - runGapMs) {
-      console.warn(`[smart-money ${chain}] FOMO ${type} feed covers less than one run interval; some ${type}s were missed`)
+    const readThrough = (lastReadAt ?? now - fomoFeedIntervalMinutes * 60) * 1000
+    if (alerts.length >= FEED_PAGE && oldest > readThrough) {
+      console.warn(`[smart-money ${chain}] FOMO ${type} feed does not reach back to the last read; some ${type}s were missed`)
     }
     for (const alert of alerts) {
       const wallet = walletByUser.get(alert.userId)
@@ -172,6 +190,10 @@ async function fetchFeedSwaps(
     }
   }
   if (rows.length > 0) await insertClickhouse('smart_money_swaps', rows)
+  // Only after the trades are stored, so a failed read is retried on the next run.
+  await insertClickhouse('worker_checkpoints', [
+    { worker: FEED_CHECKPOINT, chain, entity_key: 'feed', cursor: '', last_block_time: fetchedAt, updated_at: fetchedAt },
+  ]).catch((error) => console.warn(`[smart-money ${chain}] Could not record the FOMO feed read:`, error))
   return { fetched, skipped: 0, stored: rows.length }
 }
 
