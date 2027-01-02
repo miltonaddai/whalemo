@@ -145,7 +145,7 @@ router.post('/webhook', async (req: Request, res: Response) => {
       await linkChat(userId, chatId, message?.from?.username ?? message?.from?.first_name ?? null)
       await reply(
         chatId,
-        '✅ <b>Connected to WhaleMo.</b>\nYour alerts will arrive here after each data update (about every 2 hours). Choose which ones in WhaleMo → Alerts.\n\nSend /stop to disconnect.'
+        '✅ <b>Connected to WhaleMo.</b>\nYour alerts will arrive here after each data update. Choose which ones in WhaleMo → Alerts.\n\nSend /stop to disconnect.'
       )
     } else if (name === '/stop') {
       await unlinkChat(chatId)
